@@ -6,6 +6,7 @@
     "dev": "next dev -p 9002",
     "build": "next build",
     "start": "next start -p 9002",
+    "start:prod": "next start",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
