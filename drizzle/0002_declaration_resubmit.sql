@@ -1,0 +1,2 @@
+DROP INDEX "decl_period_uq";--> statement-breakpoint
+CREATE UNIQUE INDEX "decl_period_uq" ON "epr_declarations" USING btree ("producer_id","period") WHERE "epr_declarations"."status" in ('submitted','approved');

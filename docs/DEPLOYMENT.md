@@ -1,0 +1,140 @@
+# Deploying EcoTrack
+
+A one-page runbook for putting EcoTrack on a server, keeping it running, and getting back in when something goes wrong. It assumes Docker. Without Docker you need Node 22, PostgreSQL 16 and a process manager; the same steps apply.
+
+## What you need
+
+- A small Linux server (2 CPUs and 4 GB of memory is enough for a pilot) with Docker and Docker Compose.
+- A domain name, for example `app.yourcompany.co.ke`, pointing at the server.
+- HTTPS in front of the app. EcoTrack does not terminate TLS itself. Caddy is the easiest option (see below).
+- The credentials for the services you will switch on: M-Pesa (Daraja), Africa's Talking, an SMTP mailbox, and optionally an Anthropic key and a map tile provider.
+
+## Settings (environment variables)
+
+Put them in a file called `.env` next to `docker-compose.yml`. Never commit it.
+
+| Setting | Required | What it is |
+|---|---|---|
+| `SESSION_SECRET` | yes | A long random string: `openssl rand -base64 48`. **Never change it once people are using the system.** It signs sign-ins and also seals the API keys and two-step secrets stored in the database. Changing it signs everyone out, makes saved integration keys unreadable (they must be entered again) and breaks every person's two-step sign-in (each must be reset). Keep a copy somewhere safe, apart from the server. |
+| `POSTGRES_PASSWORD` | yes | A strong password for the database. The compose file defaults to a weak one. |
+| `APP_URL` | yes | The public address with `https://`, for example `https://app.yourcompany.co.ke`. Links in emails, M-Pesa callbacks and QR codes start here. |
+| `DEMO_LOGINS` | must be `0` | Leave it at `0`. At `1` the sign-in page shows the demo accounts and nobody is required to use two-step sign-in. |
+| `TWO_FACTOR_ROLES` | no | Roles that must use two-step sign-in. Not set (the default): it is optional for everyone, and anyone can turn it on from **Your account**. To make it compulsory, list roles, for example `administrator,accountant`. Administrators, platform admins and accountants are told it is suggested for them. |
+| `SUPPORT_PHONE` | no | The number shown under Get help. Default `0759657590`. If you change it, also change the number in `public/sw.js`, which shows it on the offline page. |
+| `LEGAL_ENTITY_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` | yes, before launch | Fill in the company details on the privacy notice and terms. |
+| `LEGAL_REVIEWED` | no | Set to `1` only after a lawyer has approved the privacy notice and terms. Until then both pages show a "draft" banner. |
+| `NEXT_PUBLIC_MAP_TILE_URL`, `NEXT_PUBLIC_MAP_ATTRIBUTION` | recommended | A map tile provider. **Read when the app is built**, so set them before `docker compose build`, and rebuild if you change them. See `.env.example`. |
+| `MPESA_*`, `AT_*`, `SMTP_*`, `ANTHROPIC_*` | as needed | See `.env.example`. Administrators can also enter these under **Integrations** in the app, and those win. |
+| `DB_POOL_MAX` | no | Database connections per app instance. Default is fine for a pilot. |
+
+## First deployment
+
+1. Copy the project to the server and create `.env` as above.
+2. Build and start: `docker compose up -d --build`. The database is migrated automatically each time the app starts. **Do not run `npm run db:seed` or `npm run db:reset` on a real system.** The seed loads demo organisations with a shared password, and a reset deletes everything.
+3. Create the first administrator. No password is chosen or shown; you get a one-time link.
+   ```
+   docker compose exec app npm run db:create-admin -- --org "Your Company Ltd" --name "Full Name" --email you@yourcompany.co.ke --load-reference
+   ```
+   `--load-reference` loads starting emission factors, regulator fee schedule and EPR rates. **Their figures are illustrative.** Replace them with real ones before you report or invoice anything. Leave the flag off if you would rather enter everything yourself.
+4. Open the link it prints, choose a password, sign in. Then open **Your account** and turn on two-step sign-in (optional, but suggested for administrators): scan the QR code with an authenticator app, type the code, and **save the ten recovery codes** somewhere safe.
+5. Add everyone else from **Administration → Users → Invite someone**. They each need their own email address, which is also their username.
+6. Enter the integrations under **Integrations** (or in `.env`), and use each one's test button.
+
+## HTTPS with Caddy
+
+Install Caddy on the server and use a `Caddyfile` like this. Caddy gets and renews the certificate by itself.
+
+```
+app.yourcompany.co.ke {
+    reverse_proxy localhost:9002
+}
+```
+
+Caddy sets the `X-Forwarded-For` header the app uses for the sign-in records. If you use another proxy, make sure it sets or overwrites that header, and that port 9002 is not reachable from the internet except through it.
+
+## Backups
+
+The database is everything: there are no uploaded files on disk.
+
+Daily backup, kept off the server (cron, as a user that can run docker):
+
+```
+0 2 * * * cd /opt/ecotrack && docker compose exec -T db pg_dump -U ecotrack -Fc ecotrack > /backups/ecotrack-$(date +\%F).dump
+```
+
+- Copy the files to another place every day (another server or cloud storage). A backup on the same disk is not a backup.
+- Keep at least 30 days.
+- **Test a restore once before launch, then every month.** To restore into a fresh database:
+  ```
+  docker compose exec -T db createdb -U ecotrack ecotrack_restore
+  docker compose exec -T db pg_restore -U ecotrack -d ecotrack_restore < /backups/ecotrack-2026-11-01.dump
+  ```
+  Then point a test copy of the app at `ecotrack_restore` and sign in.
+- Also keep a copy of `.env`, above all `SESSION_SECRET`. A backup restored with a different secret loses the saved integration keys and everyone's two-step sign-in.
+
+## Watching it
+
+- `https://your-address/api/health` returns 200 when the app can reach the database and 503 when it cannot. Point an uptime monitor at it (UptimeRobot, Better Stack and similar all have free plans) and have it message your phone.
+- Logs: `docker compose logs -f app`. Lines worth knowing:
+  - `[hydration]` a page drew itself differently in a browser than on the server. It repairs itself; send the line to whoever maintains the code.
+  - `[action]` an unexpected error in something a person did. Anything here is worth looking at.
+  - `[sms …]`, `[email …]` appear when the real service is not connected.
+- Disk space and database size: check monthly.
+- Rate limiting at the edge (for example Cloudflare, or limits in Caddy/Nginx) is not built in. Sign-in does lock an account for 15 minutes after five wrong attempts.
+
+## Vehicle tracking history
+
+If you use trackers (see TRACKERS.md), the positions table grows every day. Delete old rows weekly, keeping what you decide to keep (180 days here):
+
+```
+0 3 * * 0  cd /path/to/ecotrack && docker compose exec -T app npm run db:prune-positions -- --days 180
+```
+
+Trackers post over HTTPS to `/api/fleet/device` with a key per device, so the address must be public. Devices that only speak raw TCP (JT808, GT06) cannot post there directly, and a web service on Render cannot accept raw TCP either; use the vendor's cloud platform to forward positions, or run a small gateway elsewhere.
+
+## Eco rating history
+
+The trend line on the Eco rating and ESG page is filled by one reading per organisation per day. The page takes today's reading when someone opens it, but a cron job makes sure there is one even on quiet days:
+
+```
+30 2 * * *  cd /path/to/ecotrack && docker compose exec -T app npm run db:snapshot-ratings
+```
+
+The first time anyone opens the trend for an organisation, the past 12 weeks are rebuilt from dated records and drawn as hollow markers. To rebuild further back: `npm run db:snapshot-ratings -- --backfill-weeks 26`.
+
+## Updating
+
+1. Take a backup first.
+2. Get the new code, then `docker compose up -d --build`. Migrations run on start.
+3. Open `/api/health`, sign in, check a few pages.
+4. Migrations only go forward. To go back, restore the backup into the database and run the old version.
+
+## Getting back in
+
+- **Forgot a password:** the **Forgot your password** link, which needs email working. Or an administrator uses **Users → Reset link**.
+- **Lost phone and recovery codes:** an administrator opens **Users** and chooses **Reset two-step** for that person (check it really is them first). They sign in with their password and set it up again.
+- **The only administrator is locked out, or email is not working:** on the server run
+  ```
+  docker compose exec app npm run db:recover-account -- --email person@yourcompany.co.ke
+  docker compose exec app npm run db:recover-account -- --email person@yourcompany.co.ke --reset-2fa
+  ```
+  The first unlocks the account and prints a one-hour password link. The second also clears two-step sign-in so it can be set up again. Both are written to the audit trail.
+
+## Before you tell users it is live
+
+- [ ] `DEMO_LOGINS=0`, and the sign-in page shows no demo accounts.
+- [ ] `APP_URL` is the real `https://` address, and `SESSION_SECRET` and `POSTGRES_PASSWORD` are new and stored safely.
+- [ ] You can sign in as the first administrator, and if you turned two-step sign-in on, it works from your phone.
+- [ ] Backup ran, copied off the server, and a restore was tested.
+- [ ] Uptime monitor on `/api/health` messages your phone.
+- [ ] Map tile provider set, built in, and checked on a map page.
+- [ ] One real M-Pesa payment, one SMS and one invitation email went through.
+- [ ] Privacy notice and terms: company details filled in, lawyer reviewed, `LEGAL_REVIEWED=1`.
+- [ ] Tax and fee figures checked against current rules: PAYE bands, NSSF, SHIF, housing levy, EPR rates. Reference data loaded with `--load-reference` is illustrative.
+- [ ] Registered with the Office of the Data Protection Commissioner as the law requires. Ask your lawyer.
+- [ ] Collectors trained (see `docs/COLLECTOR-TRAINING.md`) and each knows the support number.
+- [ ] Start with one organisation and a few people for a week or two, with someone watching the logs.
+
+## What has not been tested
+
+Everything was tested on a development machine against mock servers. Not yet tested: the real M-Pesa, Africa's Talking, email and map-tile services, real phones on real mobile networks, a real GPS tracker or vendor platform, a screen reader, and load with many users at once. The first week is the real test.

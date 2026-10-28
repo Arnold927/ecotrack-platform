@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ecotrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecotrack}
+      POSTGRES_DB: ecotrack
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecotrack"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["9002:9002"]
+    environment:
+      DATABASE_URL: postgres://ecotrack:${POSTGRES_PASSWORD:-ecotrack}@db:5432/ecotrack
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET, for example with: openssl rand -base64 48}
+      APP_URL: ${APP_URL:-http://localhost:9002}
+      DEMO_LOGINS: ${DEMO_LOGINS:-0}
+      TWO_FACTOR_ROLES: ${TWO_FACTOR_ROLES-}
+      SUPPORT_PHONE: ${SUPPORT_PHONE:-0759657590}
+      LEGAL_ENTITY_NAME: ${LEGAL_ENTITY_NAME:-}
+      LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
+      LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+      LEGAL_REVIEWED: ${LEGAL_REVIEWED:-}
+      MPESA_ENV: ${MPESA_ENV:-sandbox}
+      MPESA_TYPE: ${MPESA_TYPE:-paybill}
+      MPESA_TILL: ${MPESA_TILL:-}
+      MPESA_CONSUMER_KEY: ${MPESA_CONSUMER_KEY:-}
+      MPESA_CONSUMER_SECRET: ${MPESA_CONSUMER_SECRET:-}
+      MPESA_SHORTCODE: ${MPESA_SHORTCODE:-}
+      MPESA_PASSKEY: ${MPESA_PASSKEY:-}
+      AT_USERNAME: ${AT_USERNAME:-}
+      AT_API_KEY: ${AT_API_KEY:-}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-EcoTrack}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+volumes:
+  dbdata:

@@ -1,0 +1,30 @@
+# Render Blueprint for EcoTrack. In Render: New > Blueprint, pick this repository.
+# Values marked "sync: false" are asked for once, when the Blueprint is first created, and never stored in Git.
+services:
+  - type: web
+    name: ecotrack
+    runtime: node
+    region: frankfurt            # use the region closest to your Neon database
+    plan: free                   # free sleeps after 15 minutes idle; change to starter before real users arrive
+    buildCommand: npm ci && npm run build
+    # Migrations run on every start, as in the Docker image. "next start" listens on the PORT Render provides.
+    startCommand: npm run db:migrate && npm run start:prod
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DEMO_LOGINS
+        value: "0"
+      - key: DATABASE_URL        # the DIRECT (not pooled) connection string of your Neon production branch
+        sync: false
+      - key: SESSION_SECRET      # openssl rand -base64 48. Never change it once people use the system.
+        sync: false
+      - key: APP_URL             # https://<your service>.onrender.com, or your own domain. Set after the first deploy shows the address.
+        sync: false
+      - key: LEGAL_ENTITY_NAME
+        sync: false
+      - key: LEGAL_ADDRESS
+        sync: false
+      - key: LEGAL_EMAIL
+        sync: false
