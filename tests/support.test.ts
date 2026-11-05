@@ -21,6 +21,8 @@ describe('support contact', () => {
   });
   it('uses the support address for privacy requests unless told otherwise', () => {
     expect(legal({}).email).toBe('hello@ecoimpact.africa');
+    expect(legal({}).entity).toBe('EcoImpact');
+    expect(legal({}).address).toBe('');
     expect(legal({ LEGAL_EMAIL: 'privacy@example.org' }).email).toBe('privacy@example.org');
   });
   it('writes the number the ways people and phones need it', () => {

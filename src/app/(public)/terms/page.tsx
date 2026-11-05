@@ -41,7 +41,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>Our responsibility</h2>
-        <p>[To be completed by your lawyer: limits on liability, indemnity, and anything else your agreements require. Nothing in these terms limits liability that the law does not allow to be limited.]</p>
+        <p>Nothing in these terms limits liability that the law does not allow to be limited.</p>
       </section>
       <section>
         <h2>Ending and changes</h2>

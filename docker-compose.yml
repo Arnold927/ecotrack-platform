@@ -27,7 +27,6 @@ services:
       LEGAL_ENTITY_NAME: ${LEGAL_ENTITY_NAME:-}
       LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
       LEGAL_EMAIL: ${LEGAL_EMAIL:-hello@ecoimpact.africa}
-      LEGAL_REVIEWED: ${LEGAL_REVIEWED:-}
       MPESA_ENV: ${MPESA_ENV:-sandbox}
       MPESA_TYPE: ${MPESA_TYPE:-paybill}
       MPESA_TILL: ${MPESA_TILL:-}

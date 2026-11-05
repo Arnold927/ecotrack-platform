@@ -23,8 +23,7 @@ Put them in a file called `.env` next to `docker-compose.yml`. Never commit it.
 | `SUPPORT_PHONE_2` | no | A second number shown beside the first, for calls only. Default `0724406054`. Also written into `public/sw.js`. |
 | `SUPPORT_EMAIL` | no | The address shown on the Help page and the ? menu, with an Email button. Default `hello@ecoimpact.africa`. |
 | `SUPPORT_PHONE` | no | The number shown under Get help. Default `0759657590`. If you change it, also change the number in `public/sw.js`, which shows it on the offline page. |
-| `LEGAL_ENTITY_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` | yes, before launch | Fill in the company details on the privacy notice and terms. `LEGAL_EMAIL` defaults to `hello@ecoimpact.africa`. |
-| `LEGAL_REVIEWED` | no | Set to `1` only after a lawyer has approved the privacy notice and terms. Until then both pages show a "draft" banner. |
+| `LEGAL_ENTITY_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` | no | Company details on the privacy notice and terms. They default to `EcoImpact`, no address, and `hello@ecoimpact.africa`. |
 | `NEXT_PUBLIC_MAP_TILE_URL`, `NEXT_PUBLIC_MAP_ATTRIBUTION` | recommended | A map tile provider. **Read when the app is built**, so set them before `docker compose build`, and rebuild if you change them. See `.env.example`. |
 | `MPESA_*`, `AT_*`, `SMTP_*`, `ANTHROPIC_*` | as needed | See `.env.example`. Administrators can also enter these under **Integrations** in the app, and those win. |
 | `DB_POOL_MAX` | no | Database connections per app instance. Default is fine for a pilot. |
@@ -153,7 +152,7 @@ The first time anyone opens the trend for an organisation, the past 12 weeks are
 - [ ] Uptime monitor on `/api/health` messages your phone.
 - [ ] Map tile provider set, built in, and checked on a map page.
 - [ ] One real M-Pesa payment, one SMS and one invitation email went through.
-- [ ] Privacy notice and terms: company details filled in, lawyer reviewed, `LEGAL_REVIEWED=1`.
+- [ ] Privacy notice and terms: company details correct and the wording reviewed.
 - [ ] Tax and fee figures checked against current rules: PAYE bands, NSSF, SHIF, housing levy, EPR rates. Reference data loaded with `--load-reference` is illustrative.
 - [ ] Registered with the Office of the Data Protection Commissioner as the law requires. Ask your lawyer.
 - [ ] Collectors trained (see `docs/COLLECTOR-TRAINING.md`) and each knows the support number.

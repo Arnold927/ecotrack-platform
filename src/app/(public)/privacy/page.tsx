@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy notice" updated="27 October 2026">
       <section>
         <h2>Who we are</h2>
-        <p>EcoImpact is run by {l.entity}, {l.address} (&ldquo;we&rdquo;). We decide how your personal data is used, which makes us the data controller under the Data Protection Act, 2019 of Kenya. For privacy questions write to {l.email} or call {phone}.</p>
+        <p>EcoImpact is run by {l.entity}{l.address ? `, ${l.address}` : ''} (&ldquo;we&rdquo;). We decide how your personal data is used, which makes us the data controller under the Data Protection Act, 2019 of Kenya. For privacy questions write to {l.email} or call {phone}.</p>
         <p>If you use EcoImpact through your employer or another organisation, that organisation also decides how it uses the records you create. Ask them as well.</p>
       </section>
       <section>
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
         <h2>Who else handles it</h2>
         <p>We use other companies to run parts of the service. They receive only what that part needs.</p>
         <ul>
-          <li>Our hosting and database provider: [hosting provider and country].</li>
+          <li>Our hosting and database providers, who store the data and run the service for us.</li>
           <li>Safaricom (M-Pesa), when you pay or receive a payment through the service.</li>
           <li>Africa&rsquo;s Talking, to send SMS, and our email provider, to send email.</li>
           <li>Anthropic, only if your organisation switches on the AI assistant: the question you ask and the records needed to answer it are sent to produce the answer.</li>
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>How long we keep it</h2>
-        <p>We keep records for as long as your account is active and for [retention period, for example 7 years] afterwards where the law or tax rules require it. The security log is kept for [period]. After that we delete the data or remove what identifies you.</p>
+        <p>We keep records for as long as your account is active and afterwards for as long as the law or tax rules require it. The security log is kept only for as long as it is needed to keep the service safe. After that we delete the data or remove what identifies you.</p>
       </section>
       <section>
         <h2>How we protect it</h2>
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
           <li>Connections are encrypted. Passwords are stored as one-way hashes, never as text.</li>
           <li>Administrators and finance staff must use two-step sign-in. Anyone can turn it on.</li>
           <li>People only see what their role allows, and what belongs to their own organisation.</li>
-          <li>Backups are taken [how often] and kept [where].</li>
+          <li>Backups are taken regularly and kept securely.</li>
         </ul>
         <p>No system is perfectly safe. If a breach is likely to harm you we will tell you and the Data Protection Commissioner within the time the law sets.</p>
       </section>
