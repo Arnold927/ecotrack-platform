@@ -20,6 +20,7 @@ Put them in a file called `.env` next to `docker-compose.yml`. Never commit it.
 | `APP_URL` | yes | The public address with `https://`, for example `https://app.yourcompany.co.ke`. Links in emails, M-Pesa callbacks and QR codes start here. |
 | `DEMO_LOGINS` | must be `0` | Leave it at `0`. At `1` the sign-in page shows the demo accounts and nobody is required to use two-step sign-in. |
 | `TWO_FACTOR_ROLES` | no | Roles that must use two-step sign-in. Not set (the default): it is optional for everyone, and anyone can turn it on from **Your account**. To make it compulsory, list roles, for example `administrator,accountant`. Administrators, platform admins and accountants are told it is suggested for them. |
+| `SUPPORT_PHONE_2` | no | A second number shown beside the first, for calls only. Default `0724406054`. Also written into `public/sw.js`. |
 | `SUPPORT_PHONE` | no | The number shown under Get help. Default `0759657590`. If you change it, also change the number in `public/sw.js`, which shows it on the offline page. |
 | `LEGAL_ENTITY_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` | yes, before launch | Fill in the company details on the privacy notice and terms. |
 | `LEGAL_REVIEWED` | no | Set to `1` only after a lawyer has approved the privacy notice and terms. Until then both pages show a "draft" banner. |

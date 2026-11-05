@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { LegalPage } from '@/components/legal-page';
 import { legal } from '@/lib/legal';
-import { localDisplay, supportPhone } from '@/lib/support';
+import { localDisplay, supportPhone, supportPhone2 } from '@/lib/support';
 
 export const metadata = { title: 'Terms of use' };
 export const dynamic = 'force-dynamic';
 
 export default function TermsPage() {
-  const l = legal(); const phone = localDisplay(supportPhone());
+  const l = legal(); const phone = `${localDisplay(supportPhone())} or ${localDisplay(supportPhone2())}`;
   return (
     <LegalPage title="Terms of use" updated="27 October 2026">
       <section>

@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { supportPhone, intlDigits, localDisplay, telHref, whatsappHref, helpMessage, DEFAULT_SUPPORT_PHONE } from '@/lib/support';
+import { supportPhone, intlDigits, localDisplay, telHref, whatsappHref, helpMessage, DEFAULT_SUPPORT_PHONE, supportPhone2 } from '@/lib/support';
 
 describe('support contact', () => {
   it('defaults to the EcoImpact support line', () => {
     expect(supportPhone({})).toBe('0759657590');
     expect(DEFAULT_SUPPORT_PHONE).toBe('0759657590');
+  });
+  it('has a second call line that can be changed', () => {
+    expect(supportPhone2({})).toBe('0724406054');
+    expect(supportPhone2({ SUPPORT_PHONE_2: '0712 345 678' })).toBe('0712 345 678');
+    expect(supportPhone2({ SUPPORT_PHONE_2: 'nope' })).toBe('0724406054');
   });
   it('writes the number the ways people and phones need it', () => {
     expect(intlDigits('0759657590')).toBe('254759657590');

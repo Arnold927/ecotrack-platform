@@ -3,10 +3,17 @@
  * +254759657590). public/sw.js shows the same default number on its offline page; change it there too if you change this.
  */
 export const DEFAULT_SUPPORT_PHONE = '0759657590';
+/** A second line, shown beside the first. Set SUPPORT_PHONE_2 to change it. Calls only: WhatsApp opens on the first number. */
+export const DEFAULT_SUPPORT_PHONE_2 = '0724406054';
 
 export function supportPhone(env: Record<string, string | undefined> = process.env): string {
   const raw = (env.SUPPORT_PHONE ?? '').trim();
   return /^(\+?254|0)[17]\d{8}$/.test(raw.replace(/[\s-]/g, '')) ? raw : DEFAULT_SUPPORT_PHONE;
+}
+
+export function supportPhone2(env: Record<string, string | undefined> = process.env): string {
+  const raw = (env.SUPPORT_PHONE_2 ?? '').trim();
+  return /^(\+?254|0)[17]\d{8}$/.test(raw.replace(/[\s-]/g, '')) ? raw : DEFAULT_SUPPORT_PHONE_2;
 }
 
 /** 254759657590, the form WhatsApp and tel: links want. */

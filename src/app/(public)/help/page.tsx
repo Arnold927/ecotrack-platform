@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getUser } from '@/server/auth/session';
 import { ROLE_LABEL } from '@/server/rbac';
-import { helpMessage, localDisplay, supportPhone } from '@/lib/support';
+import { helpMessage, localDisplay, supportPhone, supportPhone2 } from '@/lib/support';
 import { SupportLinks } from '@/components/support-links';
 import { homeFor } from '@/lib/nav';
 
@@ -10,13 +10,13 @@ export const dynamic = 'force-dynamic';
 
 export default async function HelpPage() {
   const u = await getUser().catch(() => null);
-  const phone = supportPhone();
+  const phone = supportPhone(); const phone2 = supportPhone2();
   const msg = helpMessage(u ? { name: u.name, role: ROLE_LABEL[u.role], org: u.orgName } : null, null);
   return (
     <div className="mx-auto max-w-2xl py-8">
       <h1 className="text-3xl">Get help</h1>
-      <p className="mt-2 text-muted">Something not working? Call or message us on <span className="num font-medium text-ink">{localDisplay(phone)}</span>. Tell us what you were doing and what you saw on the screen.</p>
-      <SupportLinks phone={phone} message={msg} size="lg" className="mt-5" />
+      <p className="mt-2 text-muted">Something not working? Call or message us on <span className="num font-medium text-ink">{localDisplay(phone)}</span> or <span className="num font-medium text-ink">{localDisplay(phone2)}</span>. Tell us what you were doing and what you saw on the screen.</p>
+      <SupportLinks phone={phone} phone2={phone2} message={msg} size="lg" className="mt-5" />
 
       <h2 className="mt-12 text-xl">Common problems</h2>
       <dl className="mt-4 grid gap-5">

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { helpMessage, localDisplay, supportPhone } from '@/lib/support';
+import { helpMessage, localDisplay, supportPhone, supportPhone2 } from '@/lib/support';
 import { SupportLinks } from '@/components/support-links';
 import { PrintButton } from './print-button';
 
@@ -15,7 +15,7 @@ const Step = ({ n, title, children }: { n: number; title: string; children: Reac
 
 /** One page for collectors and drivers. Open it once with signal and it is kept on the phone, so it can be read with no signal too. */
 export default function FieldGuidePage() {
-  const phone = supportPhone();
+  const phone = supportPhone(); const phone2 = supportPhone2();
   return (
     <div className="mx-auto max-w-2xl py-8">
       <div className="no-print flex items-start justify-between gap-3">
@@ -50,9 +50,9 @@ export default function FieldGuidePage() {
       </ol>
 
       <div className="mt-10 rounded-md border border-line bg-surface p-5 break-inside-avoid">
-        <h2 className="text-xl">Stuck? Call <span className="num">{localDisplay(phone)}</span></h2>
+        <h2 className="text-xl">Stuck? Call <span className="num">{localDisplay(phone)}</span> or <span className="num">{localDisplay(phone2)}</span></h2>
         <p className="mt-1 text-sm text-muted">Say your name, the page you were on and what the screen said.</p>
-        <SupportLinks phone={phone} message={helpMessage(null, '/help/field')} className="no-print mt-3" />
+        <SupportLinks phone={phone} phone2={phone2} message={helpMessage(null, '/help/field')} className="no-print mt-3" />
       </div>
     </div>
   );

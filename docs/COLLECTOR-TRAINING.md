@@ -20,7 +20,7 @@
 | 5–10 min | **Aeroplane mode on.** Open **Collect**. Record two pickups: choose the waste type, set the weight, press **Save pickup**. Point out **Saved on this phone** and the top bar: **Offline, 2 waiting to sync**. | Record two pickups each. Check the top bar. |
 | 10–12 min | **Still offline.** Press **Sign out**. The message appears: *"No connection. Nothing was saved. Check your signal and press the button again."* Explain: anything except recording a pickup needs signal. If you see this message the action did **not** happen. Move to signal and press again. | Try it. Read the message aloud. |
 | 12–14 min | **Aeroplane mode off.** Wait. The waiting number goes down to nothing and the bar says **All synced**. Show that tapping the bar sends at once. | Watch their own phone do it. |
-| 14–15 min | Shared phones: **always sign out** when you finish, with signal. Support: call or WhatsApp 0759 657 590. The **?** button in the top bar opens it with your name and page already written. | Questions. Find the **?** button. |
+| 14–15 min | Shared phones: **always sign out** when you finish, with signal. Support: call or WhatsApp 0759 657 590, or call 0724 406 054. The **?** button in the top bar opens it with your name and page already written. | Questions. Find the **?** button. |
 
 ## Pass mark
 
@@ -29,7 +29,7 @@ Each person can say, in their own words:
 1. "No signal is fine for recording a pickup. It sends later."
 2. "If it says no connection, it did not happen. I press again with signal."
 3. "I wait for All synced before I sign out or clear the browser."
-4. "I call 0759 657 590 if I am stuck."
+4. "I call 0759 657 590 or 0724 406 054 if I am stuck."
 
 ## Common mistakes to watch for
 

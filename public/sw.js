@@ -35,8 +35,8 @@ async function fetchAndKeep(req) {
   return r;
 }
 
-// Keep in step with DEFAULT_SUPPORT_PHONE in src/lib/support.ts. A phone call works with no data, so it belongs on this page.
-const SUPPORT = { show: '0759 657 590', tel: '+254759657590' };
+// Keep in step with DEFAULT_SUPPORT_PHONE and DEFAULT_SUPPORT_PHONE_2 in src/lib/support.ts. A phone call works with no data, so it belongs on this page.
+const SUPPORT = { show: '0759 657 590', tel: '+254759657590', show2: '0724 406 054', tel2: '+254724406054' };
 const GUIDE = '/help/field';
 const LABEL = { collect: 'Collect', collections: 'Collections', facilities: 'Facilities', routes: 'Routes', bins: 'Smart bins', community: 'Your neighbourhood', portal: 'Your account' };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -59,7 +59,7 @@ body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(-
 h1{font-size:1.9rem;margin:.5rem 0}p{color:var(--muted);margin:.5rem 0}ul{list-style:none;padding:0;margin:.5rem 0}li{margin:.35rem 0}a{color:var(--link);font-weight:600;text-underline-offset:4px}</style></head>
 <body><main id="main"><h1>You are offline</h1><p>This page was not saved on your phone. Pickups you record on the Collect screen are stored here and sent when you are back online.</p>
 ${items ? `<p>Saved on this phone:</p><ul>${items}</ul>${more > 0 ? `<p>and ${more} more page${more === 1 ? '' : 's'} you opened recently, such as a route.</p>` : ''}` : '<p>Nothing else is saved on this phone yet. Open the pages you need while you have signal and they will be here next time.</p>'}
-<p><a href="javascript:location.reload()">Try again</a></p><p>Need help? <a href="tel:${SUPPORT.tel}">Call ${SUPPORT.show}</a></p></main></body></html>`;
+<p><a href="javascript:location.reload()">Try again</a></p><p>Need help? <a href="tel:${SUPPORT.tel}">Call ${SUPPORT.show}</a> or <a href="tel:${SUPPORT.tel2}">${SUPPORT.show2}</a></p></main></body></html>`;
   return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 

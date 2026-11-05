@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { LegalPage } from '@/components/legal-page';
 import { legal } from '@/lib/legal';
-import { localDisplay, supportPhone } from '@/lib/support';
+import { localDisplay, supportPhone, supportPhone2 } from '@/lib/support';
 
 export const metadata = { title: 'Privacy notice' };
 export const dynamic = 'force-dynamic';
 
 export default function PrivacyPage() {
-  const l = legal(); const phone = localDisplay(supportPhone());
+  const l = legal(); const phone = `${localDisplay(supportPhone())} or ${localDisplay(supportPhone2())}`;
   return (
     <LegalPage title="Privacy notice" updated="27 October 2026">
       <section>

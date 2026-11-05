@@ -21,7 +21,7 @@ import { SafeForm } from '@/components/action-form';
 
 export type NotificationRow = { id: string; title: string; body: string | null; href: string | null; kind: string; createdAt: string; read: boolean };
 
-export function Topbar({ user, notifications, supportPhone }: { user: { name: string; email: string; role: Role; orgName: string | null; orgType: OrgType | null }; notifications: NotificationRow[]; supportPhone: string }) {
+export function Topbar({ user, notifications, supportPhone, supportPhone2 }: { user: { name: string; email: string; role: Role; orgName: string | null; orgType: OrgType | null }; notifications: NotificationRow[]; supportPhone: string; supportPhone2?: string }) {
   const [menu, setMenu] = React.useState(false);
   const unread = notifications.filter((n) => !n.read).length;
   return (
@@ -43,7 +43,7 @@ export function Topbar({ user, notifications, supportPhone }: { user: { name: st
         <CommandPalette role={user.role} orgType={user.orgType} />
         <SyncStatus />
         <ThemeToggle />
-        <HelpMenu phone={supportPhone} who={{ name: user.name, role: ROLE_LABEL[user.role], org: user.orgName }} />
+        <HelpMenu phone={supportPhone} phone2={supportPhone2} who={{ name: user.name, role: ROLE_LABEL[user.role], org: user.orgName }} />
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="relative" aria-label={unread ? `${unread} unread notifications` : 'Notifications'}>
