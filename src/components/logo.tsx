@@ -1,12 +1,12 @@
 import { cn } from '@/lib/utils';
 
-/** A load tag: perforated at the corners, with the chain line running through it. */
+/** The same mark as the website: a rounded tile, a line rising through the chain steps, and a hi-vis dot at the end. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn('size-7', className)} aria-hidden>
-      <path style={{ fill: 'var(--logo-tile, hsl(var(--primary)))' }} d="M6 3h20a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" />
-      <circle cx="3" cy="16" r="2.4" style={{ fill: 'var(--logo-notch, hsl(var(--bg)))' }} /><circle cx="29" cy="16" r="2.4" style={{ fill: 'var(--logo-notch, hsl(var(--bg)))' }} />
-      <path d="M8 21.5 13 16l3.5 3.5L24 11" fill="none" stroke="hsl(var(--action))" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 30 30" className={cn('size-7', className)} aria-hidden>
+      <rect width="30" height="30" rx="7" style={{ fill: 'var(--logo-tile, hsl(var(--primary)))' }} />
+      <path d="M7 20.5 13 14l4 3.5 6-8" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="23" cy="9.5" r="2.6" style={{ fill: 'hsl(var(--action))' }} />
     </svg>
   );
 }
