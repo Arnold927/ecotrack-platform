@@ -8,7 +8,7 @@ import { rng, mondayOf, addDays, eat } from './util';
 import { audit } from '../../src/server/audit';
 
 /**
- * The 8-week Kasarani pilot, entered exactly as written on the data collection sheets:
+ * The 8-week Kisauni pilot, entered exactly as written on the data collection sheets:
  * two collection runs per week, three streams. [recyclables, compost, landfill] in kg.
  * Stream totals: recyclables 4,577, compost 6,771, landfill 6,451.
  * The weekly totals handwritten on the sheets contain a few addition slips; the individual entries are the source of truth.
@@ -27,12 +27,12 @@ const SHEETS: [number, number, number][][] = [
 const STREAMS = ['recyclable', 'organic', 'general'] as const;
 
 const SOURCES = [
-  { name: 'Mwiki Market Traders', segment: 'market', lat: -1.2105, lon: 36.9170, plan: 'Market cluster' },
-  { name: 'Githurai Court Apartments', segment: 'residential', lat: -1.2020, lon: 36.9080, plan: 'Estate shared' },
-  { name: 'Zimmerman Estate Residents', segment: 'residential', lat: -1.2060, lon: 36.8870, plan: 'Estate shared' },
-  { name: 'Kasarani Secondary School', segment: 'institution', lat: -1.2280, lon: 36.8950, plan: 'Institution' },
-  { name: 'Sports View Flats', segment: 'residential', lat: -1.2240, lon: 36.9010, plan: 'Estate shared' },
-  { name: 'Roysambu Food Hub', segment: 'commercial', lat: -1.2190, lon: 36.8860, plan: 'Commercial' },
+  { name: 'Mtopanga Market Traders', segment: 'market', lat: -3.9959, lon: 39.7233, plan: 'Market cluster' },
+  { name: 'Bamburi Court Apartments', segment: 'residential', lat: -3.9874, lon: 39.7143, plan: 'Estate shared' },
+  { name: 'Mkomani Estate Residents', segment: 'residential', lat: -3.9914, lon: 39.6933, plan: 'Estate shared' },
+  { name: 'Kisauni Secondary School', segment: 'institution', lat: -4.0134, lon: 39.7013, plan: 'Institution' },
+  { name: 'Sea View Flats', segment: 'residential', lat: -4.0094, lon: 39.7073, plan: 'Estate shared' },
+  { name: 'Kongowea Food Hub', segment: 'commercial', lat: -4.0044, lon: 39.6923, plan: 'Commercial' },
 ];
 
 export async function seedPilot(s: Seeded) {
@@ -41,20 +41,20 @@ export async function seedPilot(s: Seeded) {
 
   // Facilities
   const [mrf] = await db.insert(t.facilities).values({
-    orgId: krw, type: 'mrf', name: 'Kasarani materials recovery facility', county: 'Nairobi', address: 'Kasarani, Nairobi',
-    lat: -1.2210, lon: 36.8990, capacityKgPerDay: 12000, licenseNo: 'NEMA/RF/2024/0102', accepts: ['recyclable'],
+    orgId: krw, type: 'mrf', name: 'Kisauni materials recovery facility', county: 'Mombasa', address: 'Kisauni, Mombasa',
+    lat: -4.0064, lon: 39.7053, capacityKgPerDay: 12000, licenseNo: 'NEMA/RF/2024/0102', accepts: ['recyclable'],
   }).returning();
   const [compost] = await db.insert(t.facilities).values({
-    orgId: krw, type: 'compost', name: 'Kasarani compost plant', county: 'Nairobi', address: 'Kasarani, Nairobi',
-    lat: -1.2225, lon: 36.9005, capacityKgPerDay: 9000, licenseNo: 'NEMA/RF/2024/0103', accepts: ['organic'],
+    orgId: krw, type: 'compost', name: 'Kisauni compost plant', county: 'Mombasa', address: 'Kisauni, Mombasa',
+    lat: -4.0079, lon: 39.7068, capacityKgPerDay: 9000, licenseNo: 'NEMA/RF/2024/0103', accepts: ['organic'],
   }).returning();
   const [landfill] = await db.insert(t.facilities).values({
-    orgId: ncc, type: 'landfill', name: 'Dandora dumpsite', county: 'Nairobi', address: 'Dandora, Nairobi',
-    lat: -1.2480, lon: 36.8960, totalCapacityTonnes: 4_000_000, usedCapacityTonnes: 3_650_000, accepts: ['general'],
+    orgId: ncc, type: 'landfill', name: 'Mombasa mainland dumpsite', county: 'Mombasa', address: 'Kisauni, Mombasa',
+    lat: -4.0334, lon: 39.7023, totalCapacityTonnes: 4_000_000, usedCapacityTonnes: 3_650_000, accepts: ['general'],
   }).returning();
   await db.insert(t.facilities).values({
-    orgId: s.orgs.mpr, type: 'recycling', name: 'Mukuru plastics plant', county: 'Nairobi', address: 'Mukuru kwa Njenga, Nairobi',
-    lat: -1.3070, lon: 36.8680, capacityKgPerDay: 6000, licenseNo: 'NEMA/RF/2023/0077', accepts: ['recyclable'],
+    orgId: s.orgs.mpr, type: 'recycling', name: 'Ukunda plastics plant', county: 'Kwale', address: 'Ukunda, Kwale',
+    lat: -4.2740, lon: 39.5480, capacityKgPerDay: 6000, licenseNo: 'NEMA/RF/2023/0077', accepts: ['recyclable'],
   });
   const dest = { recyclable: mrf, organic: compost, general: landfill } as const;
 
@@ -68,13 +68,13 @@ export async function seedPilot(s: Seeded) {
   const planId = (n: string) => plans.find((p) => p.name === n)!.id;
 
   const clients = await db.insert(t.clients).values(SOURCES.map((c) => ({
-    orgId: vwm, name: c.name, segment: c.segment, planId: planId(c.plan), location: 'Kasarani, Nairobi', lat: c.lat, lon: c.lon,
+    orgId: vwm, name: c.name, segment: c.segment, planId: planId(c.plan), location: 'Kisauni, Mombasa', lat: c.lat, lon: c.lon,
     contactName: c.name.split(' ')[0] + ' office', contactEmail: null, contactPhone: null,
-    portalUserId: c.name === 'Zimmerman Estate Residents' ? s.byEmail['client@ecotrack.test'] : null,
+    portalUserId: c.name === 'Mkomani Estate Residents' ? s.byEmail['client@ecotrack.test'] : null,
   }))).returning();
 
   const [truck] = await db.insert(t.vehicles).values([
-    { orgId: vwm, reg: 'KDK 482T', type: 'truck', make: 'Isuzu', model: 'NQR', capacityKg: 5000, odometerKm: 84210, nemaPermitNo: 'NEMA/VP/2026/0345', nemaPermitExpiry: '2027-03-31', inspectionExpiry: '2027-01-15', insuranceExpiry: '2027-02-28', lat: -1.2196, lon: 36.8987 },
+    { orgId: vwm, reg: 'KDK 482T', type: 'truck', make: 'Isuzu', model: 'NQR', capacityKg: 5000, odometerKm: 84210, nemaPermitNo: 'NEMA/VP/2026/0345', nemaPermitExpiry: '2027-03-31', inspectionExpiry: '2027-01-15', insuranceExpiry: '2027-02-28', lat: -4.0050, lon: 39.7050 },
     { orgId: vwm, reg: 'KDM 117H', type: 'truck', make: 'Isuzu', model: 'FRR', capacityKg: 7000, odometerKm: 61430, nemaPermitNo: 'NEMA/VP/2026/0346', nemaPermitExpiry: '2027-03-31', inspectionExpiry: '2026-12-10', insuranceExpiry: '2027-02-28' },
     { orgId: vwm, reg: 'KCZ 903B', type: 'pickup', make: 'Toyota', model: 'Hilux', capacityKg: 1000, odometerKm: 132900, nemaPermitNo: 'NEMA/VP/2026/0347', nemaPermitExpiry: '2026-11-30', inspectionExpiry: '2026-11-20', insuranceExpiry: '2027-02-28' },
   ]).returning();
@@ -123,7 +123,7 @@ export async function seedPilot(s: Seeded) {
       const delivered = new Date(dispatched.getTime() + 55 * 60e3);
       const driver = collectorName[w % 3];
       const mcode = manifestCode(dispatched);
-      const origin = 'Kasarani collection circuit: Mwiki, Githurai, Zimmerman, Roysambu';
+      const origin = 'Kisauni collection circuit: Mtopanga, Bamburi, Mkomani, Kongowea';
       const content = {
         code: mcode, origin, destinationFacilityId: f.id, stream, physicalNature: stream === 'organic' ? 'Wet organic waste' : 'Loose solid waste',
         containers: Math.ceil(declared / 120), declaredKg: declared, vehicleReg: truck.reg, driverName: driver,
@@ -141,12 +141,12 @@ export async function seedPilot(s: Seeded) {
 
       const [m] = await db.insert(t.manifests).values({
         code: mcode, orgId: vwm, vehicleId: truck.id, vehicleReg: truck.reg, driverId: collectors[w % 3], driverName: driver,
-        transporterLicense: content.transporterLicense, originText: origin, originLat: -1.2196, originLon: 36.8987,
+        transporterLicense: content.transporterLicense, originText: origin, originLat: -4.0050, originLon: 39.7050,
         destinationFacilityId: f.id, stream, physicalNature: content.physicalNature, containers: content.containers,
         declaredKg: declared, receivedKg: received, hazardous: false, status: closed ? 'verified' : 'delivered',
         dispatchedAt: dispatched, deliveredAt: delivered, verifiedAt: closed ? verifiedAt : null,
         carrierSignature: { name: driver, userId: collectors[w % 3], at: carrierAt, hash: signatureHash(contentHash, 'carrier', driver, carrierAt) },
-        disposerSignature: { name: stream === 'general' ? 'Dandora gate clerk' : 'Janet Achieng', userId: stream === 'general' ? undefined : recyclerUser, at: disposerAt, hash: signatureHash(contentHash, 'disposer', stream === 'general' ? 'Dandora gate clerk' : 'Janet Achieng', disposerAt, { receivedKg: received }) },
+        disposerSignature: { name: stream === 'general' ? 'Dumpsite gate clerk' : 'Janet Achieng', userId: stream === 'general' ? undefined : recyclerUser, at: disposerAt, hash: signatureHash(contentHash, 'disposer', stream === 'general' ? 'Dumpsite gate clerk' : 'Janet Achieng', disposerAt, { receivedKg: received }) },
         verifyToken: verifyToken(), contentHash, createdBy: collectors[w % 3], createdAt: dispatched,
       }).returning({ id: t.manifests.id });
       await audit({ orgId: vwm, userId: collectors[w % 3], action: 'manifest.dispatched', entity: 'manifest', entityId: m.id, detail: { code: mcode, declaredKg: declared, stream, destination: f.name, collections: rows.length }, at: dispatched });

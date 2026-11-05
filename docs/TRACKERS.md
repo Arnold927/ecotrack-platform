@@ -1,6 +1,6 @@
 # Vehicle tracking
 
-EcoTrack keeps a history of where each vehicle has been and uses it for a live map, track playback, activity reports and a check of each pickup against where the truck actually was. This page is for whoever connects the trackers.
+EcoImpact keeps a history of where each vehicle has been and uses it for a live map, track playback, activity reports and a check of each pickup against where the truck actually was. This page is for whoever connects the trackers.
 
 ## What you get
 
@@ -69,7 +69,7 @@ On a demo database (`npm run db:seed`) there is a tracker `VWM-T01` with the key
 npm run demo:tracker -- --url http://localhost:9002 [--every 5] [--speed 40]
 ```
 
-drives a loop round Kasarani, one position every few seconds. Open the live map and watch it move. Stop with Ctrl+C. **Do not use the demo key on a real deployment**: a database made with `db:create-admin` has no demo tracker.
+drives a loop round Kisauni, one position every few seconds. Open the live map and watch it move. Stop with Ctrl+C. **Do not use the demo key on a real deployment**: a database made with `db:create-admin` has no demo tracker.
 
 ## What the numbers mean
 
@@ -97,7 +97,7 @@ Run it from cron weekly (see DEPLOYMENT.md). Reports and playback load one vehic
 
 ## What is not built
 
-- **Hardware protocols.** Many GPS trackers talk raw TCP (JT808, GT06 and similar), not HTTP. EcoTrack takes HTTP only. For those devices, either use the vendor's cloud platform, which can forward positions to an address like the one above or offers an API that a small service can poll, or run a separate gateway that speaks the protocol and posts here. That gateway is separate work, and it needs the device model and the vendor's protocol or API document. A web service on a host such as Render cannot accept raw TCP.
+- **Hardware protocols.** Many GPS trackers talk raw TCP (JT808, GT06 and similar), not HTTP. EcoImpact takes HTTP only. For those devices, either use the vendor's cloud platform, which can forward positions to an address like the one above or offers an API that a small service can poll, or run a separate gateway that speaks the protocol and posts here. That gateway is separate work, and it needs the device model and the vendor's protocol or API document. A web service on a host such as Render cannot accept raw TCP.
 - **Live video, driver behaviour from cameras, fuel and temperature sensors, remote immobilising.**
 - **Road snapping and posted speed limits.** Tracks are straight lines between positions.
 

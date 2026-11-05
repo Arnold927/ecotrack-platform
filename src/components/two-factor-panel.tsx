@@ -16,8 +16,8 @@ export function RecoveryCodes({ codes, onDone, finishNext }: { codes: string[]; 
   const copy = async () => { try { await navigator.clipboard.writeText(text); toast.success('Codes copied.'); } catch { toast.error('Could not copy. Select the codes and copy them by hand.'); } };
   const download = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([`EcoTrack recovery codes\nEach works once. Keep them somewhere safe.\n\n${text}\n`], { type: 'text/plain' }));
-    a.download = 'ecotrack-recovery-codes.txt'; a.click(); URL.revokeObjectURL(a.href);
+    a.href = URL.createObjectURL(new Blob([`EcoImpact recovery codes\nEach works once. Keep them somewhere safe.\n\n${text}\n`], { type: 'text/plain' }));
+    a.download = 'ecoimpact-recovery-codes.txt'; a.click(); URL.revokeObjectURL(a.href);
   };
   return (
     <div className="grid gap-4">
@@ -35,7 +35,7 @@ export function RecoveryCodes({ codes, onDone, finishNext }: { codes: string[]; 
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[hsl(var(--primary))]" /> I have saved these codes</label>
       {finishNext !== undefined
-        ? <ActionForm inlineError action={finishSetupAction}><input type="hidden" name="next" value={finishNext} /><SubmitButton size="lg" variant="primary" disabled={!saved} pendingLabel="Signing in">Continue to EcoTrack</SubmitButton></ActionForm>
+        ? <ActionForm inlineError action={finishSetupAction}><input type="hidden" name="next" value={finishNext} /><SubmitButton size="lg" variant="primary" disabled={!saved} pendingLabel="Signing in">Continue to EcoImpact</SubmitButton></ActionForm>
         : <Button type="button" variant="primary" disabled={!saved} onClick={onDone}>Done</Button>}
     </div>
   );

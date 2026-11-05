@@ -104,9 +104,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
       <>
         <h1 className="mb-1 text-3xl min-[360px]:text-4xl">Invoice <span className="whitespace-nowrap">{d.number}</span></h1>
         <p className="mb-6 text-muted">Issued by {d.issuer} to {d.billTo}.</p>
-        {d.status === 'paid' ? <Banner tone="ok" title="Genuine and paid" text="This invoice was issued through EcoTrack and has been paid in full." />
+        {d.status === 'paid' ? <Banner tone="ok" title="Genuine and paid" text="This invoice was issued through EcoImpact and has been paid in full." />
           : d.status === 'void' ? <Banner tone="danger" title="Voided" text="The issuer cancelled this invoice. Do not pay it." />
-            : <Banner tone={d.status === 'overdue' ? 'warn' : 'ok'} title={d.status === 'overdue' ? 'Genuine, and overdue' : 'Genuine, awaiting payment'} text="This invoice was issued through EcoTrack." />}
+            : <Banner tone={d.status === 'overdue' ? 'warn' : 'ok'} title={d.status === 'overdue' ? 'Genuine, and overdue' : 'Genuine, awaiting payment'} text="This invoice was issued through EcoImpact." />}
         <Panel className="mt-6"><KeyValue cols={3} items={[{ label: 'Issued', value: fmtDate(d.issueDate) }, { label: 'Due', value: fmtDate(d.dueDate) }, { label: 'Status', value: <StatusBadge status={d.status} /> }, { label: 'Total', value: `KES ${fmtDec(d.total, 2)}` }, { label: 'Paid so far', value: `KES ${fmtDec(d.paid, 2)}` }]} /></Panel>
       </>
     );

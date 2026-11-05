@@ -1,4 +1,4 @@
-# Render Blueprint for EcoTrack. In Render: New > Blueprint, pick this repository.
+# Render Blueprint for EcoImpact. In Render: New > Blueprint, pick this repository.
 # Values marked "sync: false" are asked for once, when the Blueprint is first created, and never stored in Git.
 services:
   - type: web

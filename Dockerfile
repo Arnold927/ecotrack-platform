@@ -1,4 +1,4 @@
-# EcoTrack: build once, run anywhere Node 22 runs.
+# EcoImpact: build once, run anywhere Node 22 runs.
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

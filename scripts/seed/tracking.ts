@@ -12,8 +12,8 @@ export const DEMO_TRACKER_CODE = 'VWM-T01';
 type Pt = { lat: number; lon: number };
 type Fix = { vehicleId: string; at: Date; lat: number; lon: number; speedKmh: number; heading: number | null; ignition: boolean; source: string };
 
-const DEPOT: Pt & { name: string } = { name: 'Kasarani depot', lat: -1.2268, lon: 36.8982 };
-const DUMP: Pt & { name: string } = { name: 'Dandora dumpsite', lat: -1.2431, lon: 36.8946 };
+const DEPOT: Pt & { name: string } = { name: 'Kisauni depot', lat: -4.0122, lon: 39.7045 };
+const DUMP: Pt & { name: string } = { name: 'Mombasa mainland dumpsite', lat: -4.0285, lon: 39.7009 };
 
 /**
  * Demo tracks. For each vehicle that did pickups in the last two weeks, a day on the road is drawn through the pickup places at the
@@ -87,7 +87,7 @@ export async function seedTracking(s: Seeded) {
 
   // The second vehicle: ordinary days on the road over the last week, and a trip that is still going today.
   if (second) {
-    const loop: Pt[] = [{ lat: -1.2185, lon: 36.9105 }, { lat: -1.2002, lon: 36.9210 }, { lat: -1.2093, lon: 36.8880 }];
+    const loop: Pt[] = [{ lat: -4.0039, lon: 39.7168 }, { lat: -3.9856, lon: 39.7273 }, { lat: -3.9947, lon: 39.6943 }];
     for (let back = 6; back >= 0; back--) {
       const nowD = new Date();
       const day = new Date(Date.UTC(nowD.getUTCFullYear(), nowD.getUTCMonth(), nowD.getUTCDate() - back)); // midnight UTC, as eat() expects

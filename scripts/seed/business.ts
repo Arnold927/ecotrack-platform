@@ -40,11 +40,11 @@ export async function seedFinance(s: Seeded) {
   const veh = await db.select().from(t.vehicles).where(eq(t.vehicles.orgId, vwm)).orderBy(t.vehicles.reg);
   const mk = async (v: Parameters<typeof createBill>[1]) => createBill(accountant, v);
   const dueIn = (n: number) => addDays(new Date(), n).toISOString().slice(0, 10);
-  const b1 = await mk({ vendorName: 'Rubis Energies Kasarani', number: 'RB-88231', category: 'fuel', amount: 38400, dueDate: dueIn(-12), vehicleId: veh[0]?.id });
+  const b1 = await mk({ vendorName: 'Rubis Energies Kisauni', number: 'RB-88231', category: 'fuel', amount: 38400, dueDate: dueIn(-12), vehicleId: veh[0]?.id });
   const b2 = await mk({ vendorName: 'Rhino Cars Garage', number: 'RC-1042', category: 'maintenance', amount: 27650, dueDate: dueIn(-5), vehicleId: veh[1]?.id });
   const b3 = await mk({ vendorName: 'Jubilee Insurance', number: 'JI-77310', category: 'insurance', amount: 118000, dueDate: dueIn(9) });
-  const b4 = await mk({ vendorName: 'Kasarani Plaza Management', number: 'KP-1011', category: 'rent', amount: 85000, dueDate: dueIn(4) });
-  await mk({ vendorName: 'Rubis Energies Kasarani', number: 'RB-88790', category: 'fuel', amount: 41200, dueDate: dueIn(12), vehicleId: veh[0]?.id });
+  const b4 = await mk({ vendorName: 'Kisauni Plaza Management', number: 'KP-1011', category: 'rent', amount: 85000, dueDate: dueIn(4) });
+  await mk({ vendorName: 'Rubis Energies Kisauni', number: 'RB-88790', category: 'fuel', amount: 41200, dueDate: dueIn(12), vehicleId: veh[0]?.id });
   for (const b of [b1, b2]) { await approveBill(admin, b.id); await payBill(accountant, { billId: b.id, method: 'mpesa', reference: `SEEDPAY${b.number}` }); }
   await approveBill(fleet, b3.id);        // first of two approvals; the administrator still has to sign
   await approveBill(admin, b4.id);        // approved, ready to pay
@@ -87,9 +87,9 @@ export async function seedFleet(s: Seeded) {
 
   // Bins with two days of readings.
   const spots: [string, string, number, number, 'general' | 'recyclable' | 'organic'][] = [
-    ['B-001', 'Zimmerman gate', -1.2118, 36.8932, 'general'], ['B-002', 'Roysambu market', -1.2192, 36.8885, 'organic'], ['B-003', 'Githurai 44 stage', -1.2093, 36.9120, 'general'],
-    ['B-004', 'Kasarani stadium road', -1.2250, 36.9001, 'recyclable'], ['B-005', 'Mwiki primary school', -1.2002, 36.9210, 'recyclable'], ['B-006', 'Clay City estate', -1.2310, 36.9060, 'general'],
-    ['B-007', 'Kahawa West shops', -1.1840, 36.9250, 'organic'], ['B-008', 'Thika Road mall', -1.2200, 36.8830, 'general'],
+    ['B-001', 'Mkomani gate', -3.9972, 39.6995, 'general'], ['B-002', 'Kongowea market', -4.0046, 39.6948, 'organic'], ['B-003', 'Bamburi stage', -3.9947, 39.7183, 'general'],
+    ['B-004', 'Kisauni Road', -4.0104, 39.7064, 'recyclable'], ['B-005', 'Mtopanga primary school', -3.9856, 39.7273, 'recyclable'], ['B-006', 'Mwembe estate', -4.0164, 39.7123, 'general'],
+    ['B-007', 'Shanzu shops', -3.9694, 39.7313, 'organic'], ['B-008', 'Links Road mall', -4.0054, 39.6893, 'general'],
   ];
   const rates = [2.6, 3.4, 1.4, 0.9, 1.8, 3.9, 0.6, 2.1];
   for (const [i, [code, location, lat, lon, stream]] of spots.entries()) {
@@ -117,14 +117,14 @@ export async function seedFleet(s: Seeded) {
   const trucks = [...veh].sort((a, b) => b.capacityKg - a.capacityKg);
   let n = 0;
   for (const back of [20, 17, 13, 10, 6, 3]) {
-    const route = await planRoute(fleet, { name: `Kasarani ${back % 2 ? 'Tuesday' : 'Friday'} run`, plannedFor: iso(-back), vehicleId: trucks[n % 2].id, driverId: drv(n % 2 ? 'collector2@ecotrack.test' : 'collector@ecotrack.test'), goal: 'shortest', clientIds: clients.map((c) => c.id), binIds: [], requestIds: [] });
+    const route = await planRoute(fleet, { name: `Kisauni ${back % 2 ? 'Tuesday' : 'Friday'} run`, plannedFor: iso(-back), vehicleId: trucks[n % 2].id, driverId: drv(n % 2 ? 'collector2@ecotrack.test' : 'collector@ecotrack.test'), goal: 'shortest', clientIds: clients.map((c) => c.id), binIds: [], requestIds: [] });
     await db.update(t.routeStops).set({ status: 'done', doneAt: addDays(eat(new Date(), 11), -back) }).where(eq(t.routeStops.routeId, route.id));
     await db.update(t.routes).set({ status: 'completed', startedAt: addDays(eat(new Date(), 8), -back), completedAt: addDays(eat(new Date(), 13), -back) }).where(eq(t.routes.id, route.id));
     n++;
   }
   const bins = await db.select().from(t.bins).where(eq(t.bins.orgId, vwm));
-  await planRoute(fleet, { name: 'Kasarani morning run', plannedFor: iso(0), vehicleId: trucks[0].id, driverId: drv('collector@ecotrack.test'), goal: 'shortest', clientIds: clients.slice(0, 4).map((c) => c.id), binIds: bins.filter((b) => b.fillPct >= 60).slice(0, 2).map((b) => b.id), requestIds: [] });
-  await planRoute(fleet, { name: 'Embakasi and market run', plannedFor: iso(1), vehicleId: trucks[1].id, driverId: drv('collector2@ecotrack.test'), goal: 'fullest_first', clientIds: clients.slice(2).map((c) => c.id), binIds: [], requestIds: [] });
+  await planRoute(fleet, { name: 'Kisauni morning run', plannedFor: iso(0), vehicleId: trucks[0].id, driverId: drv('collector@ecotrack.test'), goal: 'shortest', clientIds: clients.slice(0, 4).map((c) => c.id), binIds: bins.filter((b) => b.fillPct >= 60).slice(0, 2).map((b) => b.id), requestIds: [] });
+  await planRoute(fleet, { name: 'Changamwe and market run', plannedFor: iso(1), vehicleId: trucks[1].id, driverId: drv('collector2@ecotrack.test'), goal: 'fullest_first', clientIds: clients.slice(2).map((c) => c.id), binIds: [], requestIds: [] });
 
   // Client pickup requests from the portal.
   const portal = clients.find((c) => c.portalUserId);
@@ -210,14 +210,14 @@ export async function seedHr(s: Seeded) {
   // Inventory
   const fleet = await as('fleet@ecotrack.test');
   const items: Parameters<typeof createAsset>[1][] = [
-    { name: 'Hi-vis vests', category: 'Protective gear', quantity: 24, condition: 'good', status: 'available', location: 'Kasarani depot' },
-    { name: 'Heavy-duty gloves (pairs)', category: 'Protective gear', quantity: 4, condition: 'good', status: 'available', location: 'Kasarani depot' },
-    { name: 'Gumboots', category: 'Protective gear', quantity: 18, condition: 'fair', status: 'in_use', location: 'Kasarani depot' },
+    { name: 'Hi-vis vests', category: 'Protective gear', quantity: 24, condition: 'good', status: 'available', location: 'Kisauni depot' },
+    { name: 'Heavy-duty gloves (pairs)', category: 'Protective gear', quantity: 4, condition: 'good', status: 'available', location: 'Kisauni depot' },
+    { name: 'Gumboots', category: 'Protective gear', quantity: 18, condition: 'fair', status: 'in_use', location: 'Kisauni depot' },
     { name: 'Platform scale, 300 kg', category: 'Equipment', model: 'Camry EQB-300', serial: 'CS-30088', quantity: 1, condition: 'good', status: 'in_use', location: 'Weighbridge shed' },
     { name: 'Handheld scanner', category: 'IT and phones', model: 'Zebra TC21', serial: 'ZB-77120', quantity: 1, condition: 'good', status: 'in_use', location: 'Operations office', assignedTo: s.byEmail['collector@ecotrack.test'] },
     { name: 'Handheld scanner', category: 'IT and phones', model: 'Zebra TC21', serial: 'ZB-77121', quantity: 1, condition: 'fair', status: 'in_use', location: 'Operations office', assignedTo: s.byEmail['collector2@ecotrack.test'] },
-    { name: '240 L wheelie bins', category: 'Containers and bins', quantity: 40, condition: 'good', status: 'available', location: 'Kasarani depot' },
-    { name: 'Colour-coded sorting bags (rolls)', category: 'Consumable', quantity: 3, condition: 'good', status: 'available', location: 'Kasarani depot' },
+    { name: '240 L wheelie bins', category: 'Containers and bins', quantity: 40, condition: 'good', status: 'available', location: 'Kisauni depot' },
+    { name: 'Colour-coded sorting bags (rolls)', category: 'Consumable', quantity: 3, condition: 'good', status: 'available', location: 'Kisauni depot' },
     { name: 'Hydraulic pallet jack', category: 'Equipment', model: 'Unicraft 2.5T', serial: 'HP-4410', quantity: 1, condition: 'poor', status: 'maintenance', location: 'Sorting yard' },
     { name: 'Office laptop', category: 'IT and phones', model: 'Lenovo ThinkPad E14', serial: 'LN-2291', quantity: 1, condition: 'good', status: 'in_use', location: 'Finance office', assignedTo: s.byEmail['accountant@ecotrack.test'] },
   ];
@@ -236,8 +236,8 @@ export async function seedWork(s: Seeded) {
   const clients = await db.select().from(t.clients).where(eq(t.clients.orgId, s.orgs.vwm)).orderBy(t.clients.name);
   const iso = (n: number) => addDays(new Date(), n).toISOString().slice(0, 10);
 
-  const t1 = await createPortalTicket(portal, { subject: 'Bins were not emptied on Tuesday', category: 'missed_pickup', body: 'The green bins at the Zimmerman gate were still full on Tuesday evening. Please send the truck back.' });
-  await replyTicket(cm, { ticketId: t1.id, body: 'Sorry about that. The truck was held up by the Thika Road closure. We will collect tomorrow morning before 10.' });
+  const t1 = await createPortalTicket(portal, { subject: 'Bins were not emptied on Tuesday', category: 'missed_pickup', body: 'The green bins at the Mkomani gate were still full on Tuesday evening. Please send the truck back.' });
+  await replyTicket(cm, { ticketId: t1.id, body: 'Sorry about that. The truck was held up by the Nyali Bridge closure. We will collect tomorrow morning before 10.' });
   await replyTicket(portal, { ticketId: t1.id, body: 'Thank you, please confirm once done.' });
   await setTicketStatus(cm, { id: t1.id, status: 'resolved' });
   await rateTicket(portal, { id: t1.id, rating: 4 });
@@ -251,13 +251,13 @@ export async function seedWork(s: Seeded) {
   await sendBroadcast(cm, { type: 'reminder', audience: 'overdue', channel: 'sms', subject: 'Invoice reminder', body: 'Your Virgin Waste Man invoice is past due. Pay by M-Pesa from your portal or reply to this message for help.' }, { recordOnly: true });
 
   const krw = await as('recycler@ecotrack.test'), mpr = await as('recycler2@ecotrack.test'), ngo = await as('ngo@ecotrack.test');
-  const l1 = await createListing(krw, { title: 'Baled PET bottles, clear', category: 'PET plastic', grade: 'Baled, label removed', pricePerTonneKes: 38000, quantityTonnes: 6.5, location: 'Kasarani', description: 'Sorted and baled at our Kasarani plant. Delivery within Nairobi can be arranged.' });
-  await createListing(krw, { title: 'Cardboard, compressed bales', category: 'Paper and cardboard', grade: 'OCC grade 2', pricePerTonneKes: 14500, quantityTonnes: 12, location: 'Kasarani' });
-  await createListing(mpr, { title: 'HDPE crates, washed and shredded', category: 'HDPE plastic', grade: 'Flake', pricePerTonneKes: 52000, quantityTonnes: 3.2, location: 'Mukuru kwa Njenga' });
-  await createListing(ngo, { title: 'Glass cullet from community drop-offs', category: 'Glass', grade: 'Mixed colour', pricePerTonneKes: 6000, quantityTonnes: 4, location: 'Mukuru', description: 'Collected by the youth collective. Proceeds fund collector payments.' });
+  const l1 = await createListing(krw, { title: 'Baled PET bottles, clear', category: 'PET plastic', grade: 'Baled, label removed', pricePerTonneKes: 38000, quantityTonnes: 6.5, location: 'Kisauni', description: 'Sorted and baled at our Kisauni plant. Delivery within Mombasa can be arranged.' });
+  await createListing(krw, { title: 'Cardboard, compressed bales', category: 'Paper and cardboard', grade: 'OCC grade 2', pricePerTonneKes: 14500, quantityTonnes: 12, location: 'Kisauni' });
+  await createListing(mpr, { title: 'HDPE crates, washed and shredded', category: 'HDPE plastic', grade: 'Flake', pricePerTonneKes: 52000, quantityTonnes: 3.2, location: 'Likoni' });
+  await createListing(ngo, { title: 'Glass cullet from community drop-offs', category: 'Glass', grade: 'Mixed colour', pricePerTonneKes: 6000, quantityTonnes: 4, location: 'Likoni', description: 'Collected by the youth collective. Proceeds fund collector payments.' });
   const o1 = await placeOrder(mpr, { listingId: l1.id, quantityTonnes: 2, delivery: 'self_collect', contactName: 'Moses Karanja', contactPhone: '+254722000002' });
   await recordOrderPayment(krw, { id: o1.id, method: 'mpesa', reference: 'SIMPAY001' });
-  const o2 = await placeOrder(mpr, { listingId: l1.id, quantityTonnes: 1.5, delivery: 'delivery', address: 'Mukuru kwa Njenga, Plot 14', contactName: 'Moses Karanja', contactPhone: '+254722000002' });
+  const o2 = await placeOrder(mpr, { listingId: l1.id, quantityTonnes: 1.5, delivery: 'delivery', address: 'Ukunda, Plot 14', contactName: 'Moses Karanja', contactPhone: '+254722000002' });
   void o2; void setOrderStatus;
 
   const people = await db.select({ id: t.users.id, e: t.users.email }).from(t.users).where(eq(t.users.orgId, s.orgs.vwm));
@@ -269,7 +269,7 @@ export async function seedWork(s: Seeded) {
   await setTaskStatus(admin, k1.id, 'doing'); await setTaskStatus(admin, k4.id, 'done'); void k3;
 
   // One open invoice for the portal client, so paying by M-Pesa can be tried from the portal.
-  const [zim] = await db.select().from(t.clients).where(and(eq(t.clients.orgId, s.orgs.vwm), sql`${t.clients.name} ilike 'Zimmerman%'`));
+  const [zim] = await db.select().from(t.clients).where(and(eq(t.clients.orgId, s.orgs.vwm), sql`${t.clients.name} ilike 'Mkomani%'`));
   if (zim) {
     const acct = await as('accountant@ecotrack.test');
     await db.transaction((tx) => issueInvoice(tx, { orgId: s.orgs.vwm, kind: 'client', clientId: zim.id, billToName: zim.name, lines: [{ description: `Estate shared collection, ${iso(0).slice(0, 7)}`, qty: 1, unitPrice: 60000 }], taxRatePct: 16, dueInDays: 14, notes: 'Current service period', userId: acct.id, issueDate: addDays(new Date(), -3) }));

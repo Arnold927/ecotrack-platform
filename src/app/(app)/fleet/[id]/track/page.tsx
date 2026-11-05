@@ -29,7 +29,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
   return (
     <>
       <PageHeader back={{ href: `/fleet/${id}`, label: d.vehicle.reg }} title={`${d.vehicle.reg} on ${fmtDate(`${date}T12:00:00+03:00`)}`}
-        description="Where the vehicle went, replayed from its recorded positions. Days run from midnight to midnight, Nairobi time." />
+        description="Where the vehicle went, replayed from its recorded positions. Days run from midnight to midnight, East Africa Time." />
       <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
         <div className="grid gap-1"><label htmlFor="date" className="text-sm font-medium">Day</label><Input id="date" type="date" name="date" defaultValue={date} max={today} className="w-44" /></div>
         <div className="grid gap-1"><label htmlFor="limit" className="text-sm font-medium">Speed limit (km/h)</label><Input id="limit" type="number" name="limit" defaultValue={rules.speedLimitKmh} min={20} max={200} className="num w-32" /></div>

@@ -27,14 +27,14 @@ describe('licensing', () => {
   });
 
   it('only the right kind of organisation can apply for a licence type', async () => {
-    await expect(applyForLicense(recycler, { licenseType: 'transporter', kind: 'new', activity: 'Haul waste around town', premises: 'Kasarani' })).rejects.toThrow(/permission|different type/);
-    await expect(applyForLicense(vwmAdmin, { licenseType: 'facility', kind: 'new', activity: 'Run a recycling plant', premises: 'Kasarani' })).rejects.toThrow(/different type/);
+    await expect(applyForLicense(recycler, { licenseType: 'transporter', kind: 'new', activity: 'Haul waste around town', premises: 'Kisauni' })).rejects.toThrow(/permission|different type/);
+    await expect(applyForLicense(vwmAdmin, { licenseType: 'facility', kind: 'new', activity: 'Run a recycling plant', premises: 'Kisauni' })).rejects.toThrow(/different type/);
   });
   it('blocks a second open application of the same type', async () => {
-    await expect(applyForLicense(vwmAdmin, { licenseType: 'transporter', kind: 'renewal', activity: 'Renew my licence now', premises: 'Kasarani' })).rejects.toThrow(/already have an open application/);
+    await expect(applyForLicense(vwmAdmin, { licenseType: 'transporter', kind: 'renewal', activity: 'Renew my licence now', premises: 'Kisauni' })).rejects.toThrow(/already have an open application/);
   });
   it('approval issues a numbered licence, a fee invoice and balanced books; operators cannot decide', async () => {
-    const a = await applyForLicense(mtaaniAdmin, { licenseType: 'transporter', kind: 'renewal', activity: 'Collect waste in Embakasi', premises: 'Embakasi', fleetSize: 4 });
+    const a = await applyForLicense(mtaaniAdmin, { licenseType: 'transporter', kind: 'renewal', activity: 'Collect waste in Changamwe', premises: 'Ukunda', fleetSize: 4 });
     await expect(decideApplication(vwmAdmin, { applicationId: a.id, decision: 'approve' })).rejects.toThrow(/permission/);
     await expect(decideApplication(nema, { applicationId: a.id, decision: 'reject' })).rejects.toThrow(/reason/);
     const r = await decideApplication(nema, { applicationId: a.id, decision: 'approve', note: 'Documents complete.' });
@@ -100,7 +100,7 @@ describe('inspections and enforcement', () => {
   it('operators cannot read or answer cases against someone else', async () => {
     const visible = await listCases(recyclerKrw);
     expect(visible.every((x) => x.c.targetOrgId === recyclerKrw.orgId)).toBe(true);
-    const mprCase = (await listCases(nema)).find((x) => x.org === 'Mukuru Plastics Recyclers')!;
+    const mprCase = (await listCases(nema)).find((x) => x.org === 'Ukunda Plastics Recyclers')!;
     await expect(respondToCase(recyclerKrw, mprCase.c.id, 'not my case but let me answer')).rejects.toThrow(/not found/i);
     const ins = await listInspections(vwmAdmin);
     expect(ins.every((x) => x.i.targetOrgId === vwmAdmin.orgId)).toBe(true);
@@ -130,7 +130,7 @@ describe('landfill and citizen reports', () => {
     expect(sites[0].daysLeft).toBeGreaterThan(0);
   });
   it('a resident report moves through triage to resolved, earns points and can be rated once resolved', async () => {
-    const r = await submitReport(resident, { type: 'illegal_dumping', locationText: 'Near Kasarani stadium gate', lat: -1.2231, lon: 36.8977, details: 'Pile of rubble' });
+    const r = await submitReport(resident, { type: 'illegal_dumping', locationText: 'Near Kisauni stadium gate', lat: -4.0085, lon: 39.7040, details: 'Pile of rubble' });
     expect(r.zoneId).toBeTruthy();
     await expect(giveFeedback(resident, r.id, 5)).rejects.toThrow(/resolved/);
     await expect(triageReport(resident, { reportId: r.id, status: 'acknowledged' })).rejects.toThrow(/permission/);

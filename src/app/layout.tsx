@@ -8,11 +8,11 @@ import { HydrationWatch } from '@/components/hydration-watch';
 import { hydrationCatchScript } from '@/lib/hydration-script';
 
 export const metadata: Metadata = {
-  title: { default: 'EcoTrack', template: '%s · EcoTrack' },
+  title: { default: 'EcoImpact', template: '%s · EcoImpact' },
   description: 'Verified waste records from pickup to processing, for cities, producers, collectors and funders in Kenya.',
-  applicationName: 'EcoTrack',
+  applicationName: 'EcoImpact',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'EcoTrack', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'EcoImpact', statusBarStyle: 'default' },
 };
 export const viewport: Viewport = {
   width: 'device-width', initialScale: 1,

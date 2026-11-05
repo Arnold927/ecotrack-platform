@@ -57,7 +57,7 @@ export function checkCode(secret: string, typed: string, lastUsed: number | null
   return hit;
 }
 
-export function otpauthUri(secret: string, account: string, issuer = 'EcoTrack'): string {
+export function otpauthUri(secret: string, account: string, issuer = 'EcoImpact'): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=${STEP_SECONDS}`;
 }

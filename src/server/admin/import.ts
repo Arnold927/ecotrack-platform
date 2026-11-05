@@ -13,8 +13,8 @@ import { verifyToken } from '@/domain/codes';
 import { CATEGORIES } from '../business/inventory';
 
 export const IMPORT_KINDS = {
-  clients: { label: 'Clients', columns: ['name', 'segment', 'plan', 'location', 'contact_name', 'contact_phone', 'contact_email', 'lat', 'lon'], sample: 'name,segment,plan,location,contact_name,contact_phone,contact_email,lat,lon\nSunrise Apartments,residential,,Kasarani,Jane Mwende,0712345678,jane@sunrise.example,-1.2201,36.8990\n' },
-  inventory: { label: 'Inventory items', columns: ['name', 'category', 'quantity', 'model', 'serial', 'location', 'condition'], sample: 'name,category,quantity,model,serial,location,condition\nSafety helmets,Protective gear,12,,,Kasarani depot,good\n' },
+  clients: { label: 'Clients', columns: ['name', 'segment', 'plan', 'location', 'contact_name', 'contact_phone', 'contact_email', 'lat', 'lon'], sample: 'name,segment,plan,location,contact_name,contact_phone,contact_email,lat,lon\nSunrise Apartments,residential,,Kwale,Jane Mwende,0712345678,jane@sunrise.example,-4.1735,39.4520\n' },
+  inventory: { label: 'Inventory items', columns: ['name', 'category', 'quantity', 'model', 'serial', 'location', 'condition'], sample: 'name,category,quantity,model,serial,location,condition\nSafety helmets,Protective gear,12,,,Mombasa depot,good\n' },
 } as const;
 export type ImportKind = keyof typeof IMPORT_KINDS;
 

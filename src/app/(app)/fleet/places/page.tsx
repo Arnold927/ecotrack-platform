@@ -13,11 +13,11 @@ export const metadata = { title: 'Depots and dumpsites' };
 
 const KINDS = (Object.keys(PLACE_KIND_LABEL) as PlaceKind[]).map((value) => ({ value, label: PLACE_KIND_LABEL[value] }));
 const fields = (p?: { name: string; kind: string; lat: number; lon: number; radiusM: number }) => [
-  { name: 'name', label: 'Name', placeholder: 'Ruiru depot', value: p?.name, span: 2 as const },
+  { name: 'name', label: 'Name', placeholder: 'Kigali depot', value: p?.name, span: 2 as const },
   { name: 'kind', label: 'Kind', type: 'select' as const, required: true, options: KINDS, value: p?.kind ?? 'depot' },
   { name: 'radiusM', label: 'Radius (metres)', type: 'number' as const, value: p?.radiusM ?? 200, hint: 'How far from the centre still counts as being there.' },
-  { name: 'lat', label: 'Latitude', type: 'number' as const, value: p?.lat, placeholder: '-1.2864', hint: 'In Google Maps, press and hold the spot: the two numbers shown are latitude, longitude.' },
-  { name: 'lon', label: 'Longitude', type: 'number' as const, value: p?.lon, placeholder: '36.8219' },
+  { name: 'lat', label: 'Latitude', type: 'number' as const, value: p?.lat, placeholder: '-4.0435', hint: 'In Google Maps, press and hold the spot: the two numbers shown are latitude, longitude.' },
+  { name: 'lon', label: 'Longitude', type: 'number' as const, value: p?.lon, placeholder: '39.6682' },
 ];
 
 export default async function PlacesPage() {

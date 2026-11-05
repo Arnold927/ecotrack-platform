@@ -74,7 +74,7 @@ export default async function RatingPage({ searchParams }: { searchParams: Promi
     const [rows, rv, hist] = await Promise.all([league(u, days), currentRules(), rulesHistory(u)]);
     return (
       <>
-        <PageHeader title="Eco rating and ESG" description="How each collection and recycling organisation scores on the records it keeps in EcoTrack. Open one to see every measure behind its score." />
+        <PageHeader title="Eco rating and ESG" description="How each collection and recycling organisation scores on the records it keeps in EcoImpact. Open one to see every measure behind its score." />
         <Periods days={days} />
         <Section title="Organisations">
           {rows.length === 0 ? <EmptyState icon={Award} title="No organisations to rate" description="Collection and recycling organisations appear here once they are active." /> : (
@@ -111,7 +111,7 @@ export default async function RatingPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader back={viewAll ? { href: `/rating?days=${days}`, label: 'All organisations' } : undefined} title={`Eco rating and ESG`} description={`${card.org.name}. Worked out from the records this organisation keeps in EcoTrack, as of ${card.asOf}. Nothing is estimated and nothing is self-declared.`}
+      <PageHeader back={viewAll ? { href: `/rating?days=${days}`, label: 'All organisations' } : undefined} title={`Eco rating and ESG`} description={`${card.org.name}. Worked out from the records this organisation keeps in EcoImpact, as of ${card.asOf}. Nothing is estimated and nothing is self-declared.`}
         actions={canIssue && (<>
           <FormDialog trigger="Issue eco rating certificate" title="Issue an eco rating certificate" description="The score is frozen with a fingerprint and a public check link, so a funder or regulator can confirm it." action={issueRatingCertificateAction} submit="Issue certificate" hidden={{ kind: 'eco', days: String(days) }} fields={[]} />
           <FormDialog trigger="Issue ESG certificate" title="Issue an ESG score certificate" description="The score is frozen with a fingerprint and a public check link, so a funder or regulator can confirm it." action={issueRatingCertificateAction} submit="Issue certificate" hidden={{ kind: 'esg', days: String(days) }} fields={[]} />
@@ -181,7 +181,7 @@ function Method({ rv, history, canEdit }: { rv: RulesVersion; history: RulesVers
           <div className="space-y-3">
             <p>Every measure is a share of real records, from 0 to 100. A measure needs a minimum number of records before it counts. When there are too few, it is left out and its weight is shared among the measures that remain. It is never scored as zero or as full marks.</p>
             <p>A score is shown once at least {pctText(MIN_COVERAGE_TO_RATE)} of the method has records behind it. A certificate needs {pctText(MIN_COVERAGE_TO_CERTIFY)}.</p>
-            <p>The pillars follow the EcoTrack compliance framework: segregation at source, recycling performance, hazardous and disposal handling, monitoring and continuous improvement, and transparent reporting. The framework does not set weights, so these are set here. Each change is saved as a new version and every certificate names the version it was issued under. <span className="font-semibold">Method in force: v{rv.version}.</span></p>
+            <p>The pillars follow the EcoImpact compliance framework: segregation at source, recycling performance, hazardous and disposal handling, monitoring and continuous improvement, and transparent reporting. The framework does not set weights, so these are set here. Each change is saved as a new version and every certificate names the version it was issued under. <span className="font-semibold">Method in force: v{rv.version}.</span></p>
             <p><span className="font-semibold">Eco rating weights:</span> {list(r.eco, MEASURE_ORDER.eco)}.</p>
             <p><span className="font-semibold">ESG:</span> Environmental {r.pillars.E}%, Social {r.pillars.S}%, Governance {r.pillars.G}%. Environmental: {list(r.esg.E, MEASURE_ORDER.esg.E)}. Social: {list(r.esg.S, MEASURE_ORDER.esg.S)}. Governance: {list(r.esg.G, MEASURE_ORDER.esg.G)}.</p>
             <p>Fleet idling counts engine-on time at under 5 km/h beyond a {Math.round(IDLING_ALLOWANCE * 100)}% allowance. It needs trackers that report the ignition. Fuel use is not scored, because there is no honest benchmark for it across different trucks and routes.</p>
@@ -191,7 +191,7 @@ function Method({ rv, history, canEdit }: { rv: RulesVersion; history: RulesVers
             <table className="text-left"><tbody>{GRADE_BANDS.map((b) => <tr key={b.grade} className="border-b border-line/60"><td className="num py-1.5 pr-4 font-bold">{b.grade}</td><td className="num py-1.5 pr-4">{b.min === 0 ? 'under 40' : `${b.min} and above`}</td><td className="py-1.5 pr-4 text-warn" aria-hidden>{stars(b.stars)}</td><td className="py-1.5 text-muted">{b.label}</td></tr>)}</tbody></table>
             <p className="mt-4 text-xs text-muted">The batch grade on a processing certificate is a separate, per-batch grade based on that batch&apos;s diversion rate alone. The carbon estimate page shows emissions avoided from the factor table and keeps its own advice.</p>
             <p className="mb-1 mt-5 font-semibold">Versions of the weights</p>
-            <ul className="space-y-1 text-xs text-muted">{history.map((h) => <li key={h.version}><span className="num font-semibold text-ink">v{h.version}</span> {h.createdAt ? fmtDateTime(h.createdAt) : 'shipped with EcoTrack'}{h.changedBy ? `, ${h.changedBy}` : ''}. {h.note}</li>)}</ul>
+            <ul className="space-y-1 text-xs text-muted">{history.map((h) => <li key={h.version}><span className="num font-semibold text-ink">v{h.version}</span> {h.createdAt ? fmtDateTime(h.createdAt) : 'shipped with EcoImpact'}{h.changedBy ? `, ${h.changedBy}` : ''}. {h.note}</li>)}</ul>
           </div>
         </div>
       </Panel>

@@ -23,8 +23,8 @@ export default async function ApplyPage() {
           <QuickForm action={applyLicenseAction} submit="Submit application" pending="Submitting" resetOnSuccess={false} fields={[
             { name: 'licenseType', label: 'Licence', type: 'select', required: true, options: types.map(([k, v]) => ({ value: k, label: v.label })) },
             { name: 'kind', label: 'Application', type: 'select', required: true, value: 'new', options: [{ value: 'new', label: 'New licence' }, { value: 'renewal', label: 'Renewal' }] },
-            { name: 'activity', label: 'What will you do?', type: 'textarea', hint: 'For example: collect and transport mixed municipal waste in Kasarani and Roysambu.', rows: 3 },
-            { name: 'premises', label: 'Premises or base', placeholder: 'Kasarani, Nairobi' },
+            { name: 'activity', label: 'What will you do?', type: 'textarea', hint: 'For example: collect and transport mixed municipal waste in Kwale and Ukunda.', rows: 3 },
+            { name: 'premises', label: 'Premises or base', placeholder: 'Nyali, Mombasa' },
             { name: 'fleetSize', label: 'Vehicles in service', type: 'number', hint: 'Transporters only.' },
             { name: 'notes', label: 'Anything else the reviewer should know', type: 'textarea', rows: 2 },
           ]} />

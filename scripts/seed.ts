@@ -22,7 +22,7 @@ async function main() {
   await seedTracking(s);
   await seedHr(s);
   await seedWork(s);
-  await audit({ action: 'system.seed', entity: 'system', detail: { note: 'Demo data loaded: reference tables, organisations, users and the 8-week Kasarani pilot.' } });
+  await audit({ action: 'system.seed', entity: 'system', detail: { note: 'Demo data loaded: reference tables, organisations, users and the 8-week Kisauni pilot.' } });
   console.log(`Seeded. Sign in with any *@ecotrack.test address and the password ${DEMO_PASSWORD}`);
   await pool.end();
 }

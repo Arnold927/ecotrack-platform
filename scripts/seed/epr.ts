@@ -56,12 +56,12 @@ export async function seedEpr(s: Seeded) {
   const nuruU = await as('producer2@ecotrack.test');
   await submitDeclaration(nuruU, { period: lastQ, creditIds: [], lines: [{ material: 'Multilayer / sachet', tonnes: 2.25 }, { material: 'HDPE', tonnes: 1.25 }] });
 
-  // Informal sector: the Mukuru collective and its pickers
+  // Informal sector: the Likoni collective and its pickers
   const names: [string, string, 'waste_picker' | 'aggregator' | 'youth_group'][] = [
-    ['Joseph Kamau', '0712 400 101', 'waste_picker'], ['Beatrice Atieno', '0722 400 102', 'waste_picker'], ['Hassan Mohamed', '0733 400 103', 'aggregator'], ['Mukuru Girls Cleanup Group', '0710 400 104', 'youth_group'], ['Samuel Kioko', '0701 400 105', 'waste_picker'], ['Lucy Wanjiru', '0745 400 106', 'waste_picker'],
+    ['Joseph Kamau', '0712 400 101', 'waste_picker'], ['Beatrice Atieno', '0722 400 102', 'waste_picker'], ['Hassan Mohamed', '0733 400 103', 'aggregator'], ['Likoni Girls Cleanup Group', '0710 400 104', 'youth_group'], ['Samuel Kioko', '0701 400 105', 'waste_picker'], ['Lucy Wanjiru', '0745 400 106', 'waste_picker'],
   ];
   const cols = [];
-  for (const [n, p, ty] of names) cols.push(await registerCollector(cbo, { name: n, phone: p, type: ty, location: 'Mukuru kwa Njenga' }));
+  for (const [n, p, ty] of names) cols.push(await registerCollector(cbo, { name: n, phone: p, type: ty, location: 'Likoni' }));
   const facs = await db.select().from(t.facilities);
   const plant = facs.find((f) => f.orgId === mpr)!, mrf = facs.find((f) => f.type === 'mrf')!;
   const mats = ['PET', 'HDPE', 'Aluminium', 'Paper', 'LDPE film', 'PET', 'Mixed recyclables', 'Glass'];
@@ -75,11 +75,11 @@ export async function seedEpr(s: Seeded) {
 
   // Partnerships
   const [o1, o2] = await db.insert(t.partnerOpportunities).values([
-    { producerOrgId: savanna, title: 'Bottle take-back at Kasarani schools', description: 'We want a weekly PET and cap collection at ten schools in Kasarani, with an awareness session each term. We will pay per verified kilogram.', status: 'open' },
-    { producerOrgId: nuru, title: 'Sachet collection and sorting hub', description: 'Looking for a community group to run a sorting point for detergent sachets in Mukuru, with transport to a processor.', status: 'open' },
+    { producerOrgId: savanna, title: 'Bottle take-back at Kisauni schools', description: 'We want a weekly PET and cap collection at ten schools in Kisauni, with an awareness session each term. We will pay per verified kilogram.', status: 'open' },
+    { producerOrgId: nuru, title: 'Sachet collection and sorting hub', description: 'Looking for a community group to run a sorting point for detergent sachets in Likoni, with transport to a processor.', status: 'open' },
   ]).returning();
   await db.insert(t.partnerApplications).values([
     { opportunityId: o1.id, orgId: greenbelt, kind: 'awareness', supportType: 'Schools programme, 12 trainers', message: 'We already run environmental clubs in 30 schools and can deliver the awareness sessions each term.', status: 'accepted' },
-    { opportunityId: o2.id, orgId: mukuru, kind: 'sorting', supportType: '20 collectors and a sorting yard', message: 'Our collective has a yard in Mukuru kwa Njenga and 20 registered collectors, and we are ready to sort sachets.', status: 'pending' },
+    { opportunityId: o2.id, orgId: mukuru, kind: 'sorting', supportType: '20 collectors and a sorting yard', message: 'Our collective has a yard in Likoni and 20 registered collectors, and we are ready to sort sachets.', status: 'pending' },
   ]);
 }

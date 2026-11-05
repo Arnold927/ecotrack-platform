@@ -146,7 +146,7 @@ export async function testIntegration(user: SessionUser, id: ProviderId): Promis
     } else if (id === 'smtp') {
       const { verifySmtp, sendEmail } = await import('./email');
       await verifySmtp(r.values);
-      const sent = await sendEmail({ orgId: user.orgId, to: user.email, subject: 'EcoTrack email test', text: 'This is a test message from EcoTrack. If you can read it, invitations and password-reset links will reach people.' });
+      const sent = await sendEmail({ orgId: user.orgId, to: user.email, subject: 'EcoImpact email test', text: 'This is a test message from EcoImpact. If you can read it, invitations and password-reset links will reach people.' });
       out = sent.status === 'sent' ? { ok: true, message: `The mail server accepted the connection and a test message was sent to ${user.email}.` } : { ok: false, message: `The mail server connected, but the test message failed: ${sent.error ?? 'unknown error'}.` };
     } else {
       const { pingClaude } = await import('../ai/claude');

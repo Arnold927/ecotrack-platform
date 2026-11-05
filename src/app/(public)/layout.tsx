@@ -6,7 +6,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   return (
     <div className="min-h-dvh bg-bg">
       <header className="no-print mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" aria-label="EcoTrack home"><Wordmark /></Link>
+        <Link href="/" aria-label="EcoImpact home"><Wordmark /></Link>
         <ThemeToggle />
       </header>
       <main id="main" tabIndex={-1} className="focus:outline-none mx-auto max-w-5xl px-4 pb-10 sm:px-6">{children}</main>

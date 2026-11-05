@@ -12,7 +12,7 @@ export default function TermsPage() {
     <LegalPage title="Terms of use" updated="27 October 2026">
       <section>
         <h2>About these terms</h2>
-        <p>These terms are between you and {l.entity} (&ldquo;we&rdquo;), who run EcoTrack. By signing in you agree to them. If you use EcoTrack for an organisation, you confirm you may do so on its behalf. Your organisation may also have its own agreement with us, which applies first if it differs.</p>
+        <p>These terms are between you and {l.entity} (&ldquo;we&rdquo;), who run EcoImpact. By signing in you agree to them. If you use EcoImpact for an organisation, you confirm you may do so on its behalf. Your organisation may also have its own agreement with us, which applies first if it differs.</p>
       </section>
       <section>
         <h2>Your account</h2>
@@ -33,11 +33,11 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>Your data</h2>
-        <p>The records you and your organisation enter remain yours. We use them to provide the service as described in the <Link href="/privacy" className="underline underline-offset-2">privacy notice</Link>. Reports and figures EcoTrack produces, such as emissions estimates, fees and payroll deductions, rely on rates and factors that can be edited and may be illustrative. Check them before you rely on them for reporting, payment or filing. They do not replace professional tax, legal or regulatory advice.</p>
+        <p>The records you and your organisation enter remain yours. We use them to provide the service as described in the <Link href="/privacy" className="underline underline-offset-2">privacy notice</Link>. Reports and figures EcoImpact produces, such as emissions estimates, fees and payroll deductions, rely on rates and factors that can be edited and may be illustrative. Check them before you rely on them for reporting, payment or filing. They do not replace professional tax, legal or regulatory advice.</p>
       </section>
       <section>
         <h2>Availability</h2>
-        <p>We work to keep EcoTrack running but cannot promise it will always be available or free of errors. Parts of it work with no signal and send data later. Actions that need a connection say so and have to be repeated. Our service targets, support hours and any service credits are set out in [your agreement or schedule].</p>
+        <p>We work to keep EcoImpact running but cannot promise it will always be available or free of errors. Parts of it work with no signal and send data later. Actions that need a connection say so and have to be repeated. Our service targets, support hours and any service credits are set out in [your agreement or schedule].</p>
       </section>
       <section>
         <h2>Our responsibility</h2>
@@ -45,7 +45,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>Ending and changes</h2>
-        <p>You may stop using EcoTrack at any time. We may change these terms or the service and will tell you in the app about changes that matter. These terms are governed by the laws of Kenya, and the courts of Kenya have jurisdiction. Questions: {l.email} or {phone}.</p>
+        <p>You may stop using EcoImpact at any time. We may change these terms or the service and will tell you in the app about changes that matter. These terms are governed by the laws of Kenya, and the courts of Kenya have jurisdiction. Questions: {l.email} or {phone}.</p>
       </section>
     </LegalPage>
   );

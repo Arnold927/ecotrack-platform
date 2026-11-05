@@ -21,7 +21,7 @@ export default async function PartnersPage() {
   return (
     <>
       <PageHeader title="Partnerships" description="Producers say where they need help with collection and recovery. Community groups, NGOs and operators respond with what they can do."
-        actions={isProducer && <FormDialog trigger="Post an opportunity" title="Post an opportunity" action={postOpportunityAction} submit="Post" fields={[{ name: 'title', label: 'Title', span: 2, placeholder: 'Bottle collection around Kasarani schools' }, { name: 'description', label: 'What you need', type: 'textarea', rows: 4 }]} />} />
+        actions={isProducer && <FormDialog trigger="Post an opportunity" title="Post an opportunity" action={postOpportunityAction} submit="Post" fields={[{ name: 'title', label: 'Title', span: 2, placeholder: 'Bottle collection around Berbera schools' }, { name: 'description', label: 'What you need', type: 'textarea', rows: 4 }]} />} />
       <Ledger items={[{ label: 'Open opportunities', value: fmtInt(open.length) }, { label: isProducer ? 'Applications received' : 'Applications you sent', value: fmtInt(isProducer ? incoming.length : mineSent.length) }, { label: 'Accepted', value: fmtInt((isProducer ? incoming : mineSent).filter((a) => a.a.status === 'accepted').length), tone: 'ok' }]} />
       <Section title="Opportunities">
         <FilteredList noun="opportunity" className="grid gap-3 md:grid-cols-2" placeholder="Search opportunities"

@@ -1,10 +1,10 @@
 # Eco rating and ESG score
 
-Open **Insight → Eco rating and ESG**. Each collection and recycling organisation gets two scores, worked out from the records it keeps in EcoTrack. Regulators, municipalities, funders, producers and NGO partners see a league of all organisations and can open any one. Everyone else sees their own organisation. Facilities also show a site-level eco rating in the Facilities table, and the Overview shows both scores for operators and recyclers.
+Open **Insight → Eco rating and ESG**. Each collection and recycling organisation gets two scores, worked out from the records it keeps in EcoImpact. Regulators, municipalities, funders, producers and NGO partners see a league of all organisations and can open any one. Everyone else sees their own organisation. Facilities also show a site-level eco rating in the Facilities table, and the Overview shows both scores for operators and recyclers.
 
 ## Where the method comes from
 
-The EcoTrack Application Documentation (section 6) names the pillars of an eco-rating and compliance framework: segregation at source, licensed transporters, designated disposal, recycling infrastructure and processes, hazardous waste, monitoring and continuous improvement, and transparent reporting. **It gives no weights, thresholds or formula.** The prototype's stars and E/S/G numbers were fixed sample values, and its `calculateCarbonCredit` flow asked an AI for a letter grade with no calculation. So the weights below are EcoTrack's own starting point (method version 1). They are shown on the page and can be changed in the app (see Changing the weights).
+The EcoTrack Application Documentation (section 6) names the pillars of an eco-rating and compliance framework: segregation at source, licensed transporters, designated disposal, recycling infrastructure and processes, hazardous waste, monitoring and continuous improvement, and transparent reporting. **It gives no weights, thresholds or formula.** The prototype's stars and E/S/G numbers were fixed sample values, and its `calculateCarbonCredit` flow asked an AI for a letter grade with no calculation. So the weights below are EcoImpact's own starting point (method version 1). They are shown on the page and can be changed in the app (see Changing the weights).
 
 Nothing is estimated by AI and nothing is self-declared. Every figure is a count or a weight from records in the platform.
 

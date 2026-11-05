@@ -20,7 +20,7 @@ export default async function ClientsPage() {
   const planOptions = plans.filter((p) => p.active).map((p) => ({ value: p.id, label: `${p.name} · ${fmtKes(p.priceKes)} ${p.billing}` }));
   const clientFields = [
     { name: 'name', label: 'Client name', span: 2 as const }, { name: 'segment', label: 'Segment', type: 'select' as const, required: true, options: seg, value: 'commercial' },
-    { name: 'planId', label: 'Service plan', type: 'select' as const, options: planOptions }, { name: 'location', label: 'Location', placeholder: 'Zimmerman, Kasarani' },
+    { name: 'planId', label: 'Service plan', type: 'select' as const, options: planOptions }, { name: 'location', label: 'Location', placeholder: 'Nyali, Mombasa' },
     { name: 'contactName', label: 'Contact person' }, { name: 'contactPhone', label: 'Contact phone', type: 'tel' as const, placeholder: '0712 345 678' }, { name: 'contactEmail', label: 'Contact email', type: 'email' as const },
     { name: 'lat', label: 'Latitude', type: 'number' as const, hint: 'Optional. Used for route planning.' }, { name: 'lon', label: 'Longitude', type: 'number' as const },
   ];

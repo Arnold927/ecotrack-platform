@@ -6,18 +6,18 @@ import { DEMO_PASSWORD, slugify } from './util';
 type OrgSeed = { key: string; type: typeof t.organizations.$inferInsert['type']; name: string; county?: string; address?: string; lat?: number; lon?: number; licenseNo?: string; kraPin?: string };
 
 const ORGS: OrgSeed[] = [
-  { key: 'vwm', type: 'operator', name: 'Virgin Waste Man Ltd', county: 'Nairobi', address: 'Kasarani, Nairobi', lat: -1.2196, lon: 36.8987, licenseNo: 'NEMA/TL/2024/0418', kraPin: 'P051234567X' },
-  { key: 'mtaani', type: 'operator', name: 'Mtaani Haulers Ltd', county: 'Nairobi', address: 'Embakasi, Nairobi', lat: -1.3195, lon: 36.9009, licenseNo: 'NEMA/TL/2023/0231', kraPin: 'P051987654Z' },
-  { key: 'krw', type: 'recycler', name: 'Kasarani Recovery Works', county: 'Nairobi', address: 'Kasarani, Nairobi', lat: -1.2210, lon: 36.8990, licenseNo: 'NEMA/RF/2024/0102' },
-  { key: 'mpr', type: 'recycler', name: 'Mukuru Plastics Recyclers', county: 'Nairobi', address: 'Mukuru kwa Njenga, Nairobi', lat: -1.3070, lon: 36.8680, licenseNo: 'NEMA/RF/2023/0077' },
-  { key: 'ncc', type: 'municipality', name: 'Nairobi City County, Environment and Solid Waste Management', county: 'Nairobi', address: 'City Hall, Nairobi', lat: -1.2864, lon: 36.8219 },
-  { key: 'nema', type: 'regulator', name: 'NEMA Kenya', county: 'Nairobi', address: 'South C, Nairobi', lat: -1.3190, lon: 36.8280 },
-  { key: 'savanna', type: 'producer', name: 'Savanna Drinks Ltd', county: 'Nairobi', address: 'Industrial Area, Nairobi', kraPin: 'P051555111A' },
-  { key: 'nuru', type: 'producer', name: 'Nuru Consumer Goods', county: 'Nairobi', address: 'Ruaraka, Nairobi', kraPin: 'P051555222B' },
-  { key: 'pro', type: 'pro', name: 'Kenya Packaging Recovery Organisation', county: 'Nairobi', address: 'Westlands, Nairobi' },
-  { key: 'mukuru', type: 'cbo', name: 'Mukuru Youth Waste Collective', county: 'Nairobi', address: 'Mukuru, Nairobi', lat: -1.3100, lon: 36.8600 },
-  { key: 'greenbelt', type: 'ngo', name: 'Green Belt Foundation', county: 'Nairobi', address: 'Lavington, Nairobi' },
-  { key: 'impact', type: 'funder', name: 'Lake and Ocean Impact Fund', address: 'Nairobi' },
+  { key: 'vwm', type: 'operator', name: 'Virgin Waste Man Ltd', county: 'Mombasa', address: 'Kisauni, Mombasa', lat: -4.0050, lon: 39.7050, licenseNo: 'NEMA/TL/2024/0418', kraPin: 'P051234567X' },
+  { key: 'mtaani', type: 'operator', name: 'Mtaani Haulers Ltd', county: 'Kwale', address: 'Ukunda, Kwale', lat: -4.2833, lon: 39.5667, licenseNo: 'NEMA/TL/2023/0231', kraPin: 'P051987654Z' },
+  { key: 'krw', type: 'recycler', name: 'Kisauni Recovery Works', county: 'Mombasa', address: 'Kisauni, Mombasa', lat: -4.0064, lon: 39.7053, licenseNo: 'NEMA/RF/2024/0102' },
+  { key: 'mpr', type: 'recycler', name: 'Ukunda Plastics Recyclers', county: 'Kwale', address: 'Ukunda, Kwale', lat: -4.2740, lon: 39.5480, licenseNo: 'NEMA/RF/2023/0077' },
+  { key: 'ncc', type: 'municipality', name: 'County Government of Mombasa, Environment and Solid Waste Management', county: 'Mombasa', address: 'Treasury Square, Mombasa', lat: -4.0627, lon: 39.6684 },
+  { key: 'nema', type: 'regulator', name: 'NEMA Kenya', county: 'Mombasa', address: 'Mombasa Island', lat: -4.0500, lon: 39.6720 },
+  { key: 'savanna', type: 'producer', name: 'Savanna Drinks Ltd', county: 'Mombasa', address: 'Changamwe, Mombasa', kraPin: 'P051555111A' },
+  { key: 'nuru', type: 'producer', name: 'Nuru Consumer Goods', county: 'Mombasa', address: 'Shimanzi, Mombasa', kraPin: 'P051555222B' },
+  { key: 'pro', type: 'pro', name: 'Kenya Packaging Recovery Organisation', county: 'Mombasa', address: 'Nyali, Mombasa' },
+  { key: 'mukuru', type: 'cbo', name: 'Likoni Youth Waste Collective', county: 'Mombasa', address: 'Likoni, Mombasa', lat: -4.0900, lon: 39.6600 },
+  { key: 'greenbelt', type: 'ngo', name: 'Green Belt Foundation', county: 'Mombasa', address: 'Likoni, Mombasa' },
+  { key: 'impact', type: 'funder', name: 'Lake and Ocean Impact Fund', address: 'Mombasa' },
 ];
 
 type UserSeed = { email: string; name: string; role: Role; org: string | null; phone?: string };
@@ -31,7 +31,7 @@ const USERS: UserSeed[] = [
   { email: 'collector@ecotrack.test', name: 'Peter Otieno', role: 'waste_collector', org: 'vwm', phone: '+254711000005' },
   { email: 'collector2@ecotrack.test', name: 'Mary Wanjiku', role: 'waste_collector', org: 'vwm', phone: '+254711000006' },
   { email: 'collector3@ecotrack.test', name: 'Hassan Abdi', role: 'waste_collector', org: 'vwm', phone: '+254711000007' },
-  { email: 'client@ecotrack.test', name: 'Zimmerman Estate Residents', role: 'client_user', org: 'vwm' },
+  { email: 'client@ecotrack.test', name: 'Mkomani Estate Residents', role: 'client_user', org: 'vwm' },
   // other organisations
   { email: 'recycler@ecotrack.test', name: 'Janet Achieng', role: 'waste_recycler', org: 'krw', phone: '+254722000001' },
   { email: 'recycler2@ecotrack.test', name: 'Moses Karanja', role: 'waste_recycler', org: 'mpr', phone: '+254722000002' },

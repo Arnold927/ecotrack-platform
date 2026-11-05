@@ -119,7 +119,7 @@ const settle = (p) => p.waitForLoadState('networkidle', { timeout: 45000 }).catc
 
   console.log('--- depots and dumpsites');
   await p.goto(BASE + '/fleet/places'); await settle(p);
-  ok('the two demo places are listed', (await p.locator('ul.divide-y > li:has-text("Kasarani depot")').count()) === 1 && (await p.locator('ul.divide-y > li:has-text("Dandora dumpsite")').count()) === 1);
+  ok('the two demo places are listed', (await p.locator('ul.divide-y > li:has-text("Kisauni depot")').count()) === 1 && (await p.locator('ul.divide-y > li:has-text("Mombasa mainland dumpsite")').count()) === 1);
   await p.getByRole('button', { name: 'Add a place' }).first().click();
   const dlg = p.getByRole('dialog');
   await dlg.getByRole('button', { name: 'Add place' }).click();

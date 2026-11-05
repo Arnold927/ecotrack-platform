@@ -19,7 +19,7 @@ export default async function CodePage({ searchParams }: { searchParams: Promise
       <div className="mx-auto w-full max-w-sm">
         <div className="mb-10"><Wordmark /></div>
         <h1 className="text-3xl">Enter your code</h1>
-        <p className="mt-1 text-muted">Open your authenticator app and type the 6-digit code for EcoTrack.</p>
+        <p className="mt-1 text-muted">Open your authenticator app and type the 6-digit code for EcoImpact.</p>
         <CodeForm next={sp.next} />
         <p className="mt-8 text-sm text-muted">Lost your phone? Type one of your recovery codes instead. If you have none, ask your administrator to reset your two-step sign-in. <Link href="/help" className="underline underline-offset-2">Get help</Link></p>
         <p className="mt-4 text-sm"><Link href="/login" className="text-muted hover:text-ink">Back to sign in</Link></p>

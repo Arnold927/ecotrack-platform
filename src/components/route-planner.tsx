@@ -34,9 +34,9 @@ export function RoutePlanner({ action, vehicles, drivers, clients, bins, request
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button variant="primary"><RouteIcon /> {trigger}</Button></DialogTrigger>
-      <DialogContent title="Plan a route" description="Choose who goes where. EcoTrack puts the stops in the best order and shows how many kilometres that saves.">
+      <DialogContent title="Plan a route" description="Choose who goes where. EcoImpact puts the stops in the best order and shows how many kilometres that saves.">
         <ActionForm inlineError action={action} className="sm:grid-cols-2" resetOnSuccess={false}>
-          <FormField name="name" label="Route name" className="sm:col-span-2"><Input placeholder="Kasarani morning run" /></FormField>
+          <FormField name="name" label="Route name" className="sm:col-span-2"><Input placeholder="Berbera morning run" /></FormField>
           <FormField name="plannedFor" label="Date"><Input type="date" defaultValue={today} /></FormField>
           <FormField name="vehicleId" label="Vehicle"><Select defaultValue="">{<option value="" disabled>Choose</option>}{vehicles.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</Select></FormField>
           <FormField name="driverId" label="Driver"><Select defaultValue=""><option value="">Not assigned yet</option>{drivers.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</Select></FormField>

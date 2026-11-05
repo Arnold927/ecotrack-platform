@@ -15,7 +15,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
       <LogoMark />
-      <span className="display text-xl font-bold leading-none">EcoTrack</span>
+      <span className="display text-xl font-bold leading-none">EcoImpact</span>
     </span>
   );
 }

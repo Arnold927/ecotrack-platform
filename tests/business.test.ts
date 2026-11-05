@@ -23,7 +23,7 @@ async function as(email: string): Promise<SessionUser> {
 const vwmId = async () => (await as('administrator@ecotrack.test')).orgId!;
 async function newInvoice(amount: number) {
   const accountant = await as('accountant@ecotrack.test');
-  const [zim] = await db.select().from(t.clients).where(and(eq(t.clients.orgId, accountant.orgId!), like(t.clients.name, 'Zimmerman%')));
+  const [zim] = await db.select().from(t.clients).where(and(eq(t.clients.orgId, accountant.orgId!), like(t.clients.name, 'Mkomani%')));
   return db.transaction((tx) => issueInvoice(tx, { orgId: accountant.orgId!, kind: 'client', clientId: zim.id, billToName: zim.name, lines: [{ description: 'Test service', qty: 1, unitPrice: amount }], taxRatePct: 0, userId: accountant.id }));
 }
 const callback = (checkoutId: string, code: number, amount: number, receipt = 'QWE123RTY') => ({ Body: { stkCallback: { CheckoutRequestID: checkoutId, ResultCode: code, ResultDesc: code ? 'Request cancelled by user' : 'ok', CallbackMetadata: code ? undefined : { Item: [{ Name: 'Amount', Value: amount }, { Name: 'MpesaReceiptNumber', Value: receipt }, { Name: 'PhoneNumber', Value: 254712300106 }] } } } });
@@ -111,7 +111,7 @@ describe('payroll approval', () => {
 describe('marketplace', () => {
   it('reserves stock, invoices the buyer, and gives both back on cancel', async () => {
     const seller = await as('recycler@ecotrack.test'), buyer = await as('recycler2@ecotrack.test');
-    const l = await createListing(seller, { title: 'Test PET bales', category: 'PET plastic', pricePerTonneKes: 30000, quantityTonnes: 10, location: 'Ruiru' });
+    const l = await createListing(seller, { title: 'Test PET bales', category: 'PET plastic', pricePerTonneKes: 30000, quantityTonnes: 10, location: 'Kwale' });
     await expect(placeOrder(seller, { listingId: l.id, quantityTonnes: 1, delivery: 'self_collect', contactName: 'Alice', contactPhone: '0712345678' })).rejects.toThrow(/own listing/);
     await expect(placeOrder(buyer, { listingId: l.id, quantityTonnes: 11, delivery: 'self_collect', contactName: 'Bobby', contactPhone: '0712345678' })).rejects.toThrow(/Only 10 t/);
     const o = await placeOrder(buyer, { listingId: l.id, quantityTonnes: 4, delivery: 'self_collect', contactName: 'Bobby', contactPhone: '0712345678' });
@@ -132,7 +132,7 @@ describe('marketplace', () => {
 describe('support access', () => {
   it('stops a portal client replying on another client’s ticket', async () => {
     const cm = await as('clients@ecotrack.test'), portal = await as('client@ecotrack.test');
-    const [other] = await db.select().from(t.clients).where(and(eq(t.clients.orgId, cm.orgId!), sql`${t.clients.name} not ilike 'Zimmerman%'`));
+    const [other] = await db.select().from(t.clients).where(and(eq(t.clients.orgId, cm.orgId!), sql`${t.clients.name} not ilike 'Mkomani%'`));
     const tk = await createTicket(cm, { subject: 'Someone else’s ticket', category: 'general', priority: 'normal', clientId: other.id, body: 'Internal ticket for another client.' });
     await expect(replyTicket(portal, { ticketId: tk.id, body: 'I should not be able to write here.' })).rejects.toThrow();
   });

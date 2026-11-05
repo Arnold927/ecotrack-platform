@@ -29,7 +29,7 @@ export default async function AnalyticsPage() {
         { label: 'Recovery rate, latest month', value: lastRec ? fmtDec(lastRec.value, 0) : '–', unit: lastRec ? '%' : undefined, note: lastRec?.label },
         ...(eff ? [{ label: 'Distance per stop', value: fmtDec(eff.kmPerStop, 1), unit: 'km', note: `${eff.routes} completed routes` }] : []),
       ]} />
-      <Section title="Weight collected, with a four-week outlook" description="Weeks are Monday to Sunday, Nairobi time. The week in progress is left out. The shaded band is the range that actual weeks have usually fallen in. It is a straight-line trend, not a promise.">
+      <Section title="Weight collected, with a four-week outlook" description="Weeks are Monday to Sunday, East Africa Time. The week in progress is left out. The shaded band is the range that actual weeks have usually fallen in. It is a straight-line trend, not a promise.">
         <Panel>{vol.history.length >= 3 ? <OutlookChart history={vol.history} outlook={vol.outlook} /> : <EmptyState icon={LineChart} title="Not enough history yet" description="The outlook appears once three full weeks of pickups are recorded." />}</Panel>
         {f.confidence === 'low' && vol.history.length >= 3 && <p className="mt-2 text-sm text-muted">Confidence is low because there are {f.weeksUsed < 6 ? 'fewer than six weeks of data' : 'large week-to-week swings'}. Treat the outlook as a rough guide.</p>}
       </Section>

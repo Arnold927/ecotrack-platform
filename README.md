@@ -1,4 +1,4 @@
-# EcoTrack
+# EcoImpact
 
 A working platform for proving where urban waste goes. Every load gets a digital record, from the kerb to the recycler, and the last step is confirmed by someone other than the person who wrote the earlier ones:
 
@@ -28,7 +28,7 @@ cp .env.example .env            # then set SESSION_SECRET: openssl rand -base64 
 createdb ecotrack               # and a role matching DATABASE_URL
 npm install
 npm run db:migrate
-npm run db:seed                 # demo data: an 8-week Kasarani pilot and every role
+npm run db:seed                 # demo data: an 8-week Kisauni pilot and every role
 npm run dev                     # http://localhost:9002
 ```
 
@@ -126,7 +126,7 @@ Not tested: a real tracker or vendor platform, a phone's real GPS on the road, m
 
 ## Eco rating and ESG score
 
-**Insight → Eco rating and ESG** gives each collection and recycling organisation an eco rating (A to E, 1 to 5 stars) and an ESG score with Environmental, Social and Governance parts, worked out from its own records. Facilities show a site rating, the Overview shows both scores, an administrator can issue a certificate with a public check link, and a trend line shows how both scores move. The source documents name the pillars but give no formula, so the weights are EcoTrack's own. A NEMA officer or platform admin can change them in the app; each change is saved as a new version, and every certificate names the version it was issued under. How each measure is counted, the minimum records it needs and what is not done are in [docs/RATING.md](docs/RATING.md).
+**Insight → Eco rating and ESG** gives each collection and recycling organisation an eco rating (A to E, 1 to 5 stars) and an ESG score with Environmental, Social and Governance parts, worked out from its own records. Facilities show a site rating, the Overview shows both scores, an administrator can issue a certificate with a public check link, and a trend line shows how both scores move. The source documents name the pillars but give no formula, so the weights are EcoImpact's own. A NEMA officer or platform admin can change them in the app; each change is saved as a new version, and every certificate names the version it was issued under. How each measure is counted, the minimum records it needs and what is not done are in [docs/RATING.md](docs/RATING.md).
 
 ## Two-step sign-in, help and training
 

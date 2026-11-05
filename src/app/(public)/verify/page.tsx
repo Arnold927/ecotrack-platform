@@ -15,7 +15,7 @@ export default async function VerifyLookup({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto max-w-xl pt-6">
       <h1 className="text-4xl">Check a record</h1>
-      <p className="mt-2 text-muted">Paste the code printed on a waste tag, manifest, certificate, invoice or report, or the link from its QR code. You will see what EcoTrack has on record, with no sign-in.</p>
+      <p className="mt-2 text-muted">Paste the code printed on a waste tag, manifest, certificate, invoice or report, or the link from its QR code. You will see what EcoImpact has on record, with no sign-in.</p>
       <Panel className="mt-8">
         <form action="/verify" method="get" className="grid gap-3">
           <label htmlFor="code" className="text-sm font-medium">Code or link</label>

@@ -35,7 +35,7 @@ export function Topbar({ user, notifications, supportPhone }: { user: { name: st
       </Dialog>
 
       <div className="hidden min-w-0 md:block">
-        <p className="truncate text-sm font-medium">{user.orgName ?? 'EcoTrack'}</p>
+        <p className="truncate text-sm font-medium">{user.orgName ?? 'EcoImpact'}</p>
         <p className="truncate text-xs text-muted">{ROLE_LABEL[user.role]}</p>
       </div>
 

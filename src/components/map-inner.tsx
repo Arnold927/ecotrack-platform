@@ -93,7 +93,7 @@ export function MapInner({ markers, route, trail, zones, fitKey }: { markers: Ma
   }, [markers, route, zones]);
   return (
     <div className="relative h-full w-full">
-    <MapContainer center={pts[0] ?? [-1.2864, 36.8219]} zoom={12} scrollWheelZoom={false} className={`map-surface h-full w-full rounded-md border border-line ${down ? 'map-down' : ''}`} attributionControl>
+    <MapContainer center={pts[0] ?? [1, 30]} zoom={pts.length ? 12 : 4} scrollWheelZoom={false} className={`map-surface h-full w-full rounded-md border border-line ${down ? 'map-down' : ''}`} attributionControl>
       <TileLayer attribution={ATTRIBUTION} url={TILE_URL} maxZoom={19} eventHandlers={{ tileload: () => setLoaded((n) => n + 1), tileerror: () => setFailed((n) => n + 1) }} />
       {zones?.map((z, i) => (
         <Circle key={`z${i}`} center={[z.lat, z.lon]} radius={z.radiusM} pathOptions={{ color: z.color ?? '#B45309', weight: 2, fillOpacity: 0.12, dashArray: '6 4' }}>

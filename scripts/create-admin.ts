@@ -28,7 +28,7 @@ async function main() {
   if (!['administrator', 'platform_admin'].includes(role)) problems.push('--role must be administrator or platform_admin.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) problems.push('--email must be a valid email address.');
   if (name.length < 2) problems.push('--name is required.');
-  if (role === 'administrator' && orgName.length < 2) problems.push('--org is required for an administrator: the name of the company that runs EcoTrack.');
+  if (role === 'administrator' && orgName.length < 2) problems.push('--org is required for an administrator: the name of the company that runs EcoImpact.');
   if (problems.length) { console.error(problems.join('\n')); console.error('\nExample: npm run db:create-admin -- --org "Your Company Ltd" --name "Full Name" --email you@company.co.ke'); process.exit(1); }
 
   const [dupe] = await db.select({ id: t.users.id }).from(t.users).where(eq(t.users.email, email));

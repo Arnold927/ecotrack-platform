@@ -24,7 +24,7 @@ export default async function CarbonPage() {
             fields={[
               { name: 'factorKey', label: 'Material recovered', type: 'select', required: true, value: factors[0]?.key, options: factors.map((f) => ({ value: f.key, label: f.label })) },
               { name: 'outputKg', label: 'Recovered weight (kg)', type: 'number', placeholder: '1,000' },
-              { name: 'process', label: 'How it is processed', type: 'textarea', rows: 3, hint: 'Optional. For example: hand-sorted, baled and sold to a plastics converter in Nairobi.' },
+              { name: 'process', label: 'How it is processed', type: 'textarea', rows: 3, hint: 'Optional. For example: hand-sorted, baled and sold to a plastics converter in Mombasa.' },
             ]} />
         </Panel>
         <Section title="Factor table" description="Kilograms of CO₂-equivalent avoided for each kilogram recovered. These are indicative starting values: replace them with audited figures before you report externally." className="mt-0">

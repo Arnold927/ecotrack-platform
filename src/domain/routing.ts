@@ -11,7 +11,7 @@ export function haversineKm(a: Pt, b: Pt): number {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-/** Straight-line distance understates the road. Urban Nairobi roads run about 1.35 times longer. */
+/** Straight-line distance understates the road. City roads run about 1.35 times longer. */
 export const ROAD_FACTOR = 1.35;
 export const AVG_SPEED_KMH = 22;
 export const SERVICE_MIN_PER_STOP = 6;

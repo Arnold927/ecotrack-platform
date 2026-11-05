@@ -1,4 +1,4 @@
-/* EcoTrack service worker: keeps the field screens and the maps people have looked at working with weak or no signal. */
+/* EcoImpact service worker: keeps the field screens and the maps people have looked at working with weak or no signal. */
 const VERSION = 'v3';
 const SHELL = `ecotrack-shell-${VERSION}`;   // the offline page
 const PAGES = `ecotrack-pages-${VERSION}`;   // field pages saved for offline use
@@ -53,7 +53,7 @@ async function offlinePage() {
     more = paths.length - top.length - (guide ? 1 : 0) - (paths.includes('/help') ? 1 : 0);
   } catch { /* no list */ }
   const items = top.map((p) => `<li><a href="${esc(p)}">${esc(LABEL[p.slice(1)] || p)}</a></li>`).join('') + (guide ? `<li><a href="${GUIDE}">Field guide: working with no signal</a></li>` : '');
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · EcoTrack</title>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · EcoImpact</title>
 <style>:root{color-scheme:light dark;--bg:#f3f5f7;--ink:#13222b;--muted:#51616b;--link:#0f4c5c}@media(prefers-color-scheme:dark){:root{--bg:#0b1419;--ink:#e8eef1;--muted:#9fb0b9;--link:#e8eef1}}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{max-width:26rem;padding:1.5rem;text-align:center}
 h1{font-size:1.9rem;margin:.5rem 0}p{color:var(--muted);margin:.5rem 0}ul{list-style:none;padding:0;margin:.5rem 0}li{margin:.35rem 0}a{color:var(--link);font-weight:600;text-underline-offset:4px}</style></head>

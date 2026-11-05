@@ -1,6 +1,6 @@
 {
-  "name": "EcoTrack",
-  "short_name": "EcoTrack",
+  "name": "EcoImpact",
+  "short_name": "EcoImpact",
   "description": "Verified waste records from pickup to processing.",
   "start_url": "/collect",
   "scope": "/",

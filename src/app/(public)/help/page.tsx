@@ -27,7 +27,7 @@ export default async function HelpPage() {
         <div><dt className="font-medium">I see &ldquo;Something went wrong&rdquo;</dt><dd className="mt-1 text-sm text-muted">Your data is safe. Press Try again. If it keeps happening, call us and read out the reference shown under the message.</dd></div>
         <div><dt className="font-medium">The map shows a grey grid</dt><dd className="mt-1 text-sm text-muted">The map background could not load. The list of places under the map still works. It usually clears when the connection improves.</dd></div>
       </dl>
-      <p className="mt-12 text-sm"><Link href={u ? homeFor(u.role) : '/login'} className="text-muted underline underline-offset-2 hover:text-ink">{u ? 'Back to EcoTrack' : 'Back to sign in'}</Link></p>
+      <p className="mt-12 text-sm"><Link href={u ? homeFor(u.role) : '/login'} className="text-muted underline underline-offset-2 hover:text-ink">{u ? 'Back to EcoImpact' : 'Back to sign in'}</Link></p>
     </div>
   );
 }

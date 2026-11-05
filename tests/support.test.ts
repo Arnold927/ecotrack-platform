@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { supportPhone, intlDigits, localDisplay, telHref, whatsappHref, helpMessage, DEFAULT_SUPPORT_PHONE } from '@/lib/support';
 
 describe('support contact', () => {
-  it('defaults to the EcoTrack support line', () => {
+  it('defaults to the EcoImpact support line', () => {
     expect(supportPhone({})).toBe('0759657590');
     expect(DEFAULT_SUPPORT_PHONE).toBe('0759657590');
   });
@@ -24,6 +24,6 @@ describe('support contact', () => {
     const m = helpMessage({ name: 'Amina', role: 'Collector / driver', org: 'Verde' }, '/collect');
     expect(m).toContain('Name: Amina (Collector / driver, Verde)');
     expect(m).toContain('Page: /collect');
-    expect(helpMessage(null, null)).toBe('Hello EcoTrack support, I need help.\nThe problem: ');
+    expect(helpMessage(null, null)).toBe('Hello EcoImpact support, I need help.\nThe problem: ');
   });
 });

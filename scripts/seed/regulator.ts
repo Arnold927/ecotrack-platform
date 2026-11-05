@@ -15,11 +15,11 @@ export async function seedRegulator(s: Seeded) {
 
   // Zones the city is divided into
   const zones = await db.insert(t.zones).values([
-    { orgId: ncc, name: 'Kasarani', population: 28000, areaKm2: 19, lat: -1.2196, lon: 36.8987, radiusM: 2800 },
-    { orgId: ncc, name: 'Roysambu', population: 21000, areaKm2: 12, lat: -1.2190, lon: 36.8860, radiusM: 2200 },
-    { orgId: ncc, name: 'Githurai and Mwiki', population: 34000, areaKm2: 15, lat: -1.2060, lon: 36.9120, radiusM: 2500 },
-    { orgId: ncc, name: 'Embakasi', population: 42000, areaKm2: 26, lat: -1.3195, lon: 36.9009, radiusM: 3500 },
-    { orgId: ncc, name: 'Mukuru', population: 55000, areaKm2: 9, lat: -1.3100, lon: 36.8600, radiusM: 2000 },
+    { orgId: ncc, name: 'Kisauni', population: 28000, areaKm2: 19, lat: -4.0050, lon: 39.7050, radiusM: 2800 },
+    { orgId: ncc, name: 'Kongowea', population: 21000, areaKm2: 12, lat: -4.0044, lon: 39.6923, radiusM: 2200 },
+    { orgId: ncc, name: 'Bamburi and Mtopanga', population: 34000, areaKm2: 15, lat: -3.9914, lon: 39.7183, radiusM: 2500 },
+    { orgId: ncc, name: 'Changamwe', population: 42000, areaKm2: 26, lat: -4.0220, lon: 39.6100, radiusM: 3500 },
+    { orgId: ncc, name: 'Likoni', population: 55000, areaKm2: 9, lat: -4.0900, lon: 39.6600, radiusM: 2000 },
   ]).returning();
   const zone = (n: string) => zones.find((z) => z.name.startsWith(n))!.id;
 
@@ -34,14 +34,14 @@ export async function seedRegulator(s: Seeded) {
 
   // Applications: one renewal waiting on NEMA, one sent back for more information
   await db.insert(t.licenseApplications).values([
-    { code: 'LA-' + day(-3).slice(2).replace(/-/g, '') + '-K7PD', applicantOrgId: vwm, licenseType: 'transporter', kind: 'renewal', status: 'submitted', details: { activity: 'Collect and transport mixed municipal waste in Kasarani, Roysambu and Githurai.', premises: 'Kasarani, Nairobi', fleetSize: 3 }, submittedBy: s.byEmail['administrator@ecotrack.test'], createdAt: addDays(new Date(), -3) },
-    { code: 'LA-' + day(-9).slice(2).replace(/-/g, '') + '-M3XW', applicantOrgId: mpr, licenseType: 'facility', kind: 'renewal', status: 'more_info', details: { activity: 'Sort, bale and shred post-consumer plastics.', premises: 'Mukuru kwa Njenga, Nairobi' }, decisionNote: 'Please attach the latest effluent test results and the fire safety certificate.', decidedBy: nemaUser, decidedAt: addDays(new Date(), -5), submittedBy: s.byEmail['recycler2@ecotrack.test'], createdAt: addDays(new Date(), -9) },
+    { code: 'LA-' + day(-3).slice(2).replace(/-/g, '') + '-K7PD', applicantOrgId: vwm, licenseType: 'transporter', kind: 'renewal', status: 'submitted', details: { activity: 'Collect and transport mixed municipal waste in Kisauni, Kongowea and Bamburi.', premises: 'Kisauni, Mombasa', fleetSize: 3 }, submittedBy: s.byEmail['administrator@ecotrack.test'], createdAt: addDays(new Date(), -3) },
+    { code: 'LA-' + day(-9).slice(2).replace(/-/g, '') + '-M3XW', applicantOrgId: mpr, licenseType: 'facility', kind: 'renewal', status: 'more_info', details: { activity: 'Sort, bale and shred post-consumer plastics.', premises: 'Ukunda, Kwale' }, decisionNote: 'Please attach the latest effluent test results and the fire safety certificate.', decidedBy: nemaUser, decidedAt: addDays(new Date(), -5), submittedBy: s.byEmail['recycler2@ecotrack.test'], createdAt: addDays(new Date(), -9) },
   ]);
 
   // Inspections
   const facilities = await db.select().from(t.facilities);
   const mrf = facilities.find((f) => f.type === 'mrf')!;
-  const plant = facilities.find((f) => f.name.startsWith('Mukuru'))!;
+  const plant = facilities.find((f) => f.name.startsWith('Ukunda'))!;
   const mk = (code: string, org: string, facility: string | null, inspector: string, when: number, status: string, result: string | null, checklist: Record<string, boolean>, findings: string | null, actions: string | null) =>
     ({ code, targetOrgId: org, facilityId: facility, inspectorId: inspector, scheduledFor: day(when), status, result, checklist, findings, actions, completedAt: status === 'completed' ? addDays(new Date(), when) : null });
   const OP = ['Transporter licence displayed and valid', 'Every vehicle carries a current NEMA permit', 'Waste is separated at source', 'Signed manifests travel with each load', 'Crew wear protective equipment', 'Vehicles are covered and do not spill'];
@@ -68,25 +68,25 @@ export async function seedRegulator(s: Seeded) {
 
   // City contracts
   await db.insert(t.contracts).values([
-    { municipalityOrgId: ncc, contractorOrgId: vwm, zoneId: zone('Kasarani'), scope: 'Door-to-door collection and transport of segregated waste, Kasarani and Roysambu', startsOn: day(-200), endsOn: day(165), targetResponseHours: 24, targetCoveragePct: 95, annualFeeKes: 4_800_000 },
-    { municipalityOrgId: ncc, contractorOrgId: mtaani, zoneId: zone('Embakasi'), scope: 'Collection of market and estate waste in Embakasi', startsOn: day(-120), endsOn: day(245), targetResponseHours: 48, targetCoveragePct: 90, annualFeeKes: 3_600_000 },
-    { municipalityOrgId: ncc, contractorOrgId: mukuru, zoneId: zone('Mukuru'), scope: 'Community collection and sorting, Mukuru', startsOn: day(-60), endsOn: day(305), targetResponseHours: 48, targetCoveragePct: 85, annualFeeKes: 1_200_000 },
+    { municipalityOrgId: ncc, contractorOrgId: vwm, zoneId: zone('Kisauni'), scope: 'Door-to-door collection and transport of segregated waste, Kisauni and Kongowea', startsOn: day(-200), endsOn: day(165), targetResponseHours: 24, targetCoveragePct: 95, annualFeeKes: 4_800_000 },
+    { municipalityOrgId: ncc, contractorOrgId: mtaani, zoneId: zone('Changamwe'), scope: 'Collection of market and estate waste in Changamwe', startsOn: day(-120), endsOn: day(245), targetResponseHours: 48, targetCoveragePct: 90, annualFeeKes: 3_600_000 },
+    { municipalityOrgId: ncc, contractorOrgId: mukuru, zoneId: zone('Likoni'), scope: 'Community collection and sorting, Likoni', startsOn: day(-60), endsOn: day(305), targetResponseHours: 48, targetCoveragePct: 85, annualFeeKes: 1_200_000 },
   ]);
 
   // Citizen reports
   const R = (n: number, h = 0) => new Date(Date.now() - n * 864e5 - h * 36e5);
   const rows: { type: string; loc: string; lat: number; lon: number; zone: string; status: string; priority: string; assigned?: string; ageD: number; respH?: number; resolveH?: number; rating?: number; details?: string }[] = [
-    { type: 'illegal_dumping', loc: 'Behind Mwiki market stalls', lat: -1.2109, lon: 36.9175, zone: 'Githurai', status: 'in_progress', priority: 'normal', assigned: vwm, ageD: 2, respH: 5 },
-    { type: 'overflowing_bin', loc: 'Zimmerman roundabout', lat: -1.2062, lon: 36.8869, zone: 'Roysambu', status: 'assigned', priority: 'normal', assigned: vwm, ageD: 1, respH: 3 },
-    { type: 'burning', loc: 'Githurai 45 riverbank', lat: -1.2008, lon: 36.9031, zone: 'Githurai', status: 'new', priority: 'high', ageD: 3 },
-    { type: 'missed_pickup', loc: 'Sports View Flats gate', lat: -1.2242, lon: 36.9012, zone: 'Kasarani', status: 'acknowledged', priority: 'normal', ageD: 2, respH: 20 },
-    { type: 'blocked_drain', loc: 'Kasarani Road near the stadium', lat: -1.2231, lon: 36.8977, zone: 'Kasarani', status: 'assigned', priority: 'high', assigned: vwm, ageD: 1, respH: 2 },
-    { type: 'illegal_dumping', loc: 'Embakasi Nyayo estate, lane 4', lat: -1.3188, lon: 36.9071, zone: 'Embakasi', status: 'resolved', priority: 'normal', assigned: mtaani, ageD: 9, respH: 8, resolveH: 52, rating: 4 },
-    { type: 'overflowing_bin', loc: 'Mukuru kwa Njenga market', lat: -1.3069, lon: 36.8675, zone: 'Mukuru', status: 'resolved', priority: 'normal', assigned: mukuru, ageD: 12, respH: 30, resolveH: 70, rating: 5 },
-    { type: 'hazardous', loc: 'Roysambu, near the garage', lat: -1.2188, lon: 36.8832, zone: 'Roysambu', status: 'new', priority: 'high', ageD: 0, details: 'Used oil drums left by the roadside.' },
-    { type: 'missed_pickup', loc: 'Githurai Court Apartments', lat: -1.2019, lon: 36.9083, zone: 'Githurai', status: 'resolved', priority: 'normal', assigned: vwm, ageD: 6, respH: 4, resolveH: 20, rating: 5 },
-    { type: 'illegal_dumping', loc: 'Mukuru, Sinai bridge', lat: -1.3118, lon: 36.8588, zone: 'Mukuru', status: 'in_progress', priority: 'normal', assigned: mukuru, ageD: 5, respH: 40 },
-    { type: 'other', loc: 'Kasarani Secondary School gate', lat: -1.2281, lon: 36.8949, zone: 'Kasarani', status: 'resolved', priority: 'low', assigned: vwm, ageD: 14, respH: 6, resolveH: 30, rating: 3, details: 'Recycling bins removed after a clean-up day.' },
+    { type: 'illegal_dumping', loc: 'Behind Mtopanga market stalls', lat: -3.9963, lon: 39.7238, zone: 'Bamburi', status: 'in_progress', priority: 'normal', assigned: vwm, ageD: 2, respH: 5 },
+    { type: 'overflowing_bin', loc: 'Mkomani roundabout', lat: -3.9916, lon: 39.6932, zone: 'Kongowea', status: 'assigned', priority: 'normal', assigned: vwm, ageD: 1, respH: 3 },
+    { type: 'burning', loc: 'Mtopanga riverbank', lat: -3.9862, lon: 39.7094, zone: 'Bamburi', status: 'new', priority: 'high', ageD: 3 },
+    { type: 'missed_pickup', loc: 'Sea View Flats gate', lat: -4.0096, lon: 39.7075, zone: 'Kisauni', status: 'acknowledged', priority: 'normal', ageD: 2, respH: 20 },
+    { type: 'blocked_drain', loc: 'Kisauni Road near the stadium', lat: -4.0085, lon: 39.7040, zone: 'Kisauni', status: 'assigned', priority: 'high', assigned: vwm, ageD: 1, respH: 2 },
+    { type: 'illegal_dumping', loc: 'Changamwe Magongo estate, lane 4', lat: -4.0213, lon: 39.6162, zone: 'Changamwe', status: 'resolved', priority: 'normal', assigned: mtaani, ageD: 9, respH: 8, resolveH: 52, rating: 4 },
+    { type: 'overflowing_bin', loc: 'Likoni market', lat: -4.0869, lon: 39.6675, zone: 'Likoni', status: 'resolved', priority: 'normal', assigned: mukuru, ageD: 12, respH: 30, resolveH: 70, rating: 5 },
+    { type: 'hazardous', loc: 'Kongowea, near the garage', lat: -4.0042, lon: 39.6895, zone: 'Kongowea', status: 'new', priority: 'high', ageD: 0, details: 'Used oil drums left by the roadside.' },
+    { type: 'missed_pickup', loc: 'Bamburi Court Apartments', lat: -3.9873, lon: 39.7146, zone: 'Bamburi', status: 'resolved', priority: 'normal', assigned: vwm, ageD: 6, respH: 4, resolveH: 20, rating: 5 },
+    { type: 'illegal_dumping', loc: 'Likoni, near the stage', lat: -4.0918, lon: 39.6588, zone: 'Likoni', status: 'in_progress', priority: 'normal', assigned: mukuru, ageD: 5, respH: 40 },
+    { type: 'other', loc: 'Kisauni Secondary School gate', lat: -4.0135, lon: 39.7012, zone: 'Kisauni', status: 'resolved', priority: 'low', assigned: vwm, ageD: 14, respH: 6, resolveH: 30, rating: 3, details: 'Recycling bins removed after a clean-up day.' },
   ];
   for (const [i, r] of rows.entries()) {
     const created = R(r.ageD, i);
@@ -106,7 +106,7 @@ export async function seedRegulator(s: Seeded) {
   await db.update(t.users).set({ points: resolved * 20 + 60 }).where(eq(t.users.id, resident));
   await db.insert(t.pointsLedger).values(Array.from({ length: resolved }, (_, k) => ({ userId: resident, delta: 20, reason: 'Report resolved', refId: String(k) })).concat([{ userId: resident, delta: 60, reason: 'Recyclables dropped off at a collection point', refId: 'dropoff-1' }]));
 
-  // Landfill monitoring at Dandora
+  // Landfill monitoring at the dumpsite
   const landfill = facilities.find((f) => f.type === 'landfill')!;
   const series = (kind: string, parameter: string, unit: string, limit: number, values: number[]) => values.map((v, k) => ({ facilityId: landfill.id, kind, parameter, value: v, unit, limitValue: limit, readAt: addDays(new Date(), -(values.length - 1 - k) * 7), recordedBy: muniUser }));
   await db.insert(t.landfillReadings).values([
@@ -124,11 +124,11 @@ export async function seedRegulator(s: Seeded) {
 
   // Compliance obligations, documents, training
   await db.insert(t.complianceTasks).values([
-    { orgId: vwm, authority: 'NEMA', title: 'Annual environmental audit report', relatedTo: 'Kasarani base', dueDate: day(40), status: 'upcoming' },
+    { orgId: vwm, authority: 'NEMA', title: 'Annual environmental audit report', relatedTo: 'Kisauni base', dueDate: day(40), status: 'upcoming' },
     { orgId: vwm, authority: 'County government', title: 'Single business permit renewal', dueDate: day(-4), status: 'upcoming' },
     { orgId: vwm, authority: 'KRA', title: 'VAT return for last month', dueDate: day(12), status: 'upcoming' },
     { orgId: vwm, authority: 'NSSF', title: 'Monthly contributions', dueDate: day(-20), status: 'done', completedAt: addDays(new Date(), -22) },
-    { orgId: krw, authority: 'NEMA', title: 'Quarterly waste returns', relatedTo: 'Kasarani MRF', dueDate: day(21), status: 'upcoming' },
+    { orgId: krw, authority: 'NEMA', title: 'Quarterly waste returns', relatedTo: 'Kisauni MRF', dueDate: day(21), status: 'upcoming' },
   ]);
   await db.insert(t.regDocuments).values([
     { kind: 'guidance', title: 'Waste transporter requirements', body: 'What every licensed transporter must carry and display.', audience: 'all', uploadedBy: nemaUser },
@@ -147,6 +147,6 @@ export async function seedRegulator(s: Seeded) {
 
   // A licence-fee invoice to show the fee flow on the finance side
   await db.transaction(async (tx) => {
-    await issueInvoice(tx, { orgId: nema, kind: 'licence_fee', billToName: 'Kasarani Recovery Works', payerOrgId: krw, revenueAccount: '4200', userId: nemaUser, dueInDays: 30, lines: [{ description: 'Treatment or recycling facility licence NEMA/RF/2024/0102', qty: 1, unitPrice: 10000 }], issueDate: addDays(new Date(), -65) });
+    await issueInvoice(tx, { orgId: nema, kind: 'licence_fee', billToName: 'Kisauni Recovery Works', payerOrgId: krw, revenueAccount: '4200', userId: nemaUser, dueInDays: 30, lines: [{ description: 'Treatment or recycling facility licence NEMA/RF/2024/0102', qty: 1, unitPrice: 10000 }], issueDate: addDays(new Date(), -65) });
   });
 }

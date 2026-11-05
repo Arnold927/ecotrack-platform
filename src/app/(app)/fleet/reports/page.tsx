@@ -40,7 +40,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Vehicle activity" description={`Distance, stops, engine-on time, speeding and time at depots and dumpsites for each vehicle. Up to ${MAX_REPORT_DAYS} days at a time; days run midnight to midnight, Nairobi time.`}
+      <PageHeader title="Vehicle activity" description={`Distance, stops, engine-on time, speeding and time at depots and dumpsites for each vehicle. Up to ${MAX_REPORT_DAYS} days at a time; days run midnight to midnight, East Africa Time.`}
         actions={rows.length > 0 && <a href={`/api/export/vehicle-activity?${qs}`} className={buttonVariants({ variant: 'secondary' })}><Download className="size-4" aria-hidden /> Download CSV</a>} />
       <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
         <div className="grid gap-1"><label htmlFor="from" className="text-sm font-medium">From</label><Input id="from" type="date" name="from" defaultValue={p.from} className="w-44" /></div>

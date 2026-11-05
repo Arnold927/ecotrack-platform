@@ -30,7 +30,7 @@ async function byRole(role: string): Promise<SessionUser> {
 }
 async function newInvoice(amount: number) {
   const accountant = await as('accountant@ecotrack.test');
-  const [zim] = await db.select().from(t.clients).where(and(eq(t.clients.orgId, accountant.orgId!), like(t.clients.name, 'Zimmerman%')));
+  const [zim] = await db.select().from(t.clients).where(and(eq(t.clients.orgId, accountant.orgId!), like(t.clients.name, 'Mkomani%')));
   return db.transaction((tx) => issueInvoice(tx, { orgId: accountant.orgId!, kind: 'client', clientId: zim.id, billToName: zim.name, lines: [{ description: 'Test service', qty: 1, unitPrice: amount }], taxRatePct: 0, userId: accountant.id }));
 }
 
@@ -349,7 +349,7 @@ describe('Email (local SMTP server)', () => {
     });
     await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
     port = (server.server.address() as AddressInfo).port;
-    setEnv({ SMTP_HOST: '127.0.0.1', SMTP_PORT: String(port), SMTP_SECURITY: 'none', SMTP_USER: 'mailer', SMTP_PASSWORD: 'secret', SMTP_FROM: 'no-reply@ecotrack.example.co.ke', SMTP_FROM_NAME: 'EcoTrack', APP_URL: 'https://ecotrack.example.co.ke' });
+    setEnv({ SMTP_HOST: '127.0.0.1', SMTP_PORT: String(port), SMTP_SECURITY: 'none', SMTP_USER: 'mailer', SMTP_PASSWORD: 'secret', SMTP_FROM: 'no-reply@ecotrack.example.co.ke', SMTP_FROM_NAME: 'EcoImpact', APP_URL: 'https://ecotrack.example.co.ke' });
   });
   afterAll(async () => { await new Promise<void>((ok) => server.close(() => ok())); setEnv({ SMTP_HOST: undefined, SMTP_PORT: undefined, SMTP_SECURITY: undefined, SMTP_USER: undefined, SMTP_PASSWORD: undefined, SMTP_FROM: undefined, SMTP_FROM_NAME: undefined, APP_URL: 'http://localhost:9002' }); });
   beforeEach(() => { inbox.length = 0; });

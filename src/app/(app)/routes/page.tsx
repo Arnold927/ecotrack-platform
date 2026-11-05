@@ -21,7 +21,7 @@ export default async function RoutesPage() {
   const saved = done.concat(upcoming).reduce((a, r) => a + Math.max(0, (r.r.baselineKm ?? 0) - (r.r.distanceKm ?? 0)), 0);
   return (
     <>
-      <PageHeader title="Routes" description="Plan the day: who drives which vehicle to which stops. EcoTrack orders the stops to cut kilometres and shows the saving."
+      <PageHeader title="Routes" description="Plan the day: who drives which vehicle to which stops. EcoImpact orders the stops to cut kilometres and shows the saving."
         actions={canWrite && <RoutePlanner action={planRouteAction} today={today}
           vehicles={d.vehicles.filter((v) => v.status === 'active').map((v) => ({ id: v.id, label: `${v.reg} · ${v.cap.toLocaleString('en-KE')} kg` }))}
           drivers={d.drivers.map((x) => ({ id: x.id, label: x.name }))}

@@ -24,7 +24,7 @@ export const whatsappHref = (phone: string, text: string) => `https://wa.me/${in
 
 /** The first lines of a message to support, so they know who is writing and from where without asking. */
 export function helpMessage(who: { name: string; role: string; org: string | null } | null, path: string | null): string {
-  const lines = ['Hello EcoTrack support, I need help.'];
+  const lines = ['Hello EcoImpact support, I need help.'];
   if (who) lines.push(`Name: ${who.name} (${who.role}${who.org ? `, ${who.org}` : ''})`);
   if (path) lines.push(`Page: ${path}`);
   lines.push('The problem: ');

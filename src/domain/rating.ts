@@ -4,9 +4,9 @@
  * Deterministic on purpose, like the batch maths in carbon.ts: the same counts always give the same score, so a figure on
  * a certificate can be re-derived by anyone from the records behind it. Nothing here is estimated by AI.
  *
- * The method follows the pillars named in the EcoTrack framework document (segregation at source, recycling and
+ * The method follows the pillars named in the EcoImpact framework document (segregation at source, recycling and
  * processing performance, hazardous and disposal handling, monitoring and continuous improvement, transparent reporting).
- * That document gives the pillars but no weights, so the weights below are EcoTrack's own, published on the Eco rating page
+ * That document gives the pillars but no weights, so the weights below are EcoImpact's own, published on the Eco rating page
  * and stamped on every certificate with the method version. The weights can be changed in the app by a regulator; each change
  * is saved as a new version, never overwritten, so a certificate can always be checked against the weights it was issued under.
  *
@@ -53,7 +53,7 @@ export const ALLOWED: { eco: MeasureKey[]; esg: Record<Pillar, MeasureKey[]> } =
   esg: { E: ['recovery', 'segregation', 'limits', 'idling'], S: ['safety', 'training', 'informal_pay'], G: ['permits', 'compliance_tasks', 'inspections', 'enforcement'] },
 };
 
-/** Version 1: the weights EcoTrack ships with. */
+/** Version 1: the weights EcoImpact ships with. */
 export const DEFAULT_RULES: RatingRules = {
   eco: { recovery: 40, segregation: 20, custody: 25, verification: 15 },
   esg: {
@@ -204,6 +204,6 @@ export function certificateSummary(kind: 'eco' | 'esg', r: EcoRating | EsgScore,
   out['Share of the method with evidence'] = `${Math.round(r.coverage * 100)}%`;
   out['Records counted over the last (days)'] = meta.days;
   out['Counted as of'] = meta.asOf;
-  out['Method'] = `EcoTrack ${kind === 'eco' ? 'eco rating' : 'ESG score'} v${meta.version}`;
+  out['Method'] = `EcoImpact ${kind === 'eco' ? 'eco rating' : 'ESG score'} v${meta.version}`;
   return out;
 }

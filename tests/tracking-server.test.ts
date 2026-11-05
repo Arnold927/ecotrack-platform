@@ -110,14 +110,14 @@ describe('a tracker reporting', () => {
 
 describe('depots and dumpsites', () => {
   it('are kept per organisation, validated, and editable', async () => {
-    const p = await createPlace(adminA, { name: 'Ruiru depot', kind: 'depot', lat: -1.2864, lon: 36.8, radiusM: 200 });
+    const p = await createPlace(adminA, { name: 'Kwale depot', kind: 'depot', lat: -1.2864, lon: 36.8, radiusM: 200 });
     await expect(createPlace(adminA, { name: 'x', kind: 'depot', lat: 0, lon: 0, radiusM: 200 })).rejects.toThrow();
     await expect(createPlace(adminA, { name: 'Too big', kind: 'other', lat: 0, lon: 0, radiusM: 99999 })).rejects.toThrow();
     await expect(createPlace(collectorA, { name: 'Nope', kind: 'depot', lat: 0, lon: 0, radiusM: 100 })).rejects.toThrow();
-    expect((await listPlaces(adminA)).map((x) => x.name)).toContain('Ruiru depot');
-    expect((await listPlaces(adminB)).map((x) => x.name)).not.toContain('Ruiru depot');
+    expect((await listPlaces(adminA)).map((x) => x.name)).toContain('Kwale depot');
+    expect((await listPlaces(adminB)).map((x) => x.name)).not.toContain('Kwale depot');
     await expect(updatePlace(adminB, p.id, { name: 'Hijack', kind: 'depot', lat: 0, lon: 0, radiusM: 100 })).rejects.toThrow(/not found/);
-    await updatePlace(adminA, p.id, { name: 'Ruiru yard', kind: 'depot', lat: -1.2864, lon: 36.8, radiusM: 250 });
+    await updatePlace(adminA, p.id, { name: 'Kwale yard', kind: 'depot', lat: -1.2864, lon: 36.8, radiusM: 250 });
     expect((await listPlaces(adminA)).find((x) => x.id === p.id)?.radiusM).toBe(250);
     await expect(deletePlace(adminB, p.id)).rejects.toThrow(/not found/);
     await deletePlace(adminA, p.id);

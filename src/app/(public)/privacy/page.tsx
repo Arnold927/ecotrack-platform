@@ -12,14 +12,14 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy notice" updated="27 October 2026">
       <section>
         <h2>Who we are</h2>
-        <p>EcoTrack is run by {l.entity}, {l.address} (&ldquo;we&rdquo;). We decide how your personal data is used, which makes us the data controller under the Data Protection Act, 2019 of Kenya. For privacy questions write to {l.email} or call {phone}.</p>
-        <p>If you use EcoTrack through your employer or another organisation, that organisation also decides how it uses the records you create. Ask them as well.</p>
+        <p>EcoImpact is run by {l.entity}, {l.address} (&ldquo;we&rdquo;). We decide how your personal data is used, which makes us the data controller under the Data Protection Act, 2019 of Kenya. For privacy questions write to {l.email} or call {phone}.</p>
+        <p>If you use EcoImpact through your employer or another organisation, that organisation also decides how it uses the records you create. Ask them as well.</p>
       </section>
       <section>
         <h2>What we collect</h2>
         <ul>
           <li><strong>Your account:</strong> name, email address, phone number, role, the organisation you belong to, and when you last signed in.</li>
-          <li><strong>Your work in EcoTrack:</strong> pickups and weights you record, the time and place of each (the location of your phone when you save a pickup, if you allow it), routes, vehicle and facility records, reports and messages you send.</li>
+          <li><strong>Your work in EcoImpact:</strong> pickups and weights you record, the time and place of each (the location of your phone when you save a pickup, if you allow it), routes, vehicle and facility records, reports and messages you send.</li>
           <li><strong>Payment details where used:</strong> phone numbers used for M-Pesa payments and the status of those payments. We do not see your M-Pesa PIN.</li>
           <li><strong>People and payroll records:</strong> where an organisation uses the HR and payroll features, details about its staff such as pay, tax and statutory deductions. Only that organisation&rsquo;s authorised staff can see them.</li>
           <li><strong>Security records:</strong> a log of important actions (sign-ins, changes, exports) with the time and your internet address, so that misuse can be found and traced. The log is chained so that any change to it shows up.</li>
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       <section>
         <h2>Why we use it</h2>
         <ul>
-          <li>To run your account and the waste tracking, billing, payroll and reporting you use EcoTrack for.</li>
+          <li>To run your account and the waste tracking, billing, payroll and reporting you use EcoImpact for.</li>
           <li>To keep the service secure and to detect misuse.</li>
           <li>To send messages about your account and your work, such as invitations, password resets, invoices and reminders, by email or SMS.</li>
           <li>To meet legal duties, for example the records that waste regulators and tax authorities require.</li>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>Cookies and storage on your device</h2>
-        <p>EcoTrack uses one cookie to keep you signed in. It is needed for the service to work, and it ends when you sign out or after 12 hours. We also store your theme choice, your menu state and, on phones, pickups waiting to be sent and recently opened pages, so the app works with a weak signal. Signing out removes the saved pages. We do not use advertising or tracking cookies.</p>
+        <p>EcoImpact uses one cookie to keep you signed in. It is needed for the service to work, and it ends when you sign out or after 12 hours. We also store your theme choice, your menu state and, on phones, pickups waiting to be sent and recently opened pages, so the app works with a weak signal. Signing out removes the saved pages. We do not use advertising or tracking cookies.</p>
       </section>
       <section>
         <h2>Changes</h2>

@@ -35,7 +35,7 @@ describe('one-time codes', () => {
   });
   it('builds a link authenticator apps understand', () => {
     const u = otpauthUri('ABCDEFGH', 'a@b.co');
-    expect(u).toBe('otpauth://totp/EcoTrack%3Aa%40b.co?secret=ABCDEFGH&issuer=EcoTrack&algorithm=SHA1&digits=6&period=30');
+    expect(u).toBe('otpauth://totp/EcoImpact%3Aa%40b.co?secret=ABCDEFGH&issuer=EcoImpact&algorithm=SHA1&digits=6&period=30');
   });
 });
 

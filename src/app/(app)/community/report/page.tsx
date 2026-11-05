@@ -16,7 +16,7 @@ export default async function ReportPage() {
       <Panel className="mt-8 max-w-xl">
         <ActionForm inlineError action={submitReportAction} resetOnSuccess>
           <FormField name="type" label="What is the problem?"><Select defaultValue="illegal_dumping">{Object.entries(REPORT_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></FormField>
-          <FormField name="locationText" label="Where is it?" hint="A street, estate or landmark."><Input placeholder="Near the gate of Zimmerman Primary School" /></FormField>
+          <FormField name="locationText" label="Where is it?" hint="A street, estate or landmark."><Input placeholder="Near the gate of Kwale Primary School" /></FormField>
           <LocateField />
           <FormField name="details" label="Anything else we should know?"><Textarea rows={3} /></FormField>
           <FormField name="contactPhone" label="Phone number" hint="Only used if the crew needs to find the spot."><Input type="tel" inputMode="tel" /></FormField>

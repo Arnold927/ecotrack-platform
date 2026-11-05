@@ -43,7 +43,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
         <Panel><h2 className="mb-3 text-xl">Recent inspections</h2>
           {d.inspections.length ? <ul className="divide-y divide-line text-sm">{d.inspections.map(({ i, driver }) => <li key={i.id} className="flex items-start justify-between gap-3 py-2"><div><p>{fmtDateTime(i.createdAt)} · {driver ?? 'Unknown'}</p>{i.notes && <p className="text-muted">{i.notes}</p>}</div><StatusBadge status={i.passed ? 'passed' : 'failed'} /></li>)}</ul> : <p className="text-sm text-muted">No inspections yet.</p>}</Panel>
       </div>
-      <Section title="Tracker" description="A tracker fitted to the vehicle reports its position to EcoTrack. Without one, the driver's phone reports while the route page is open.">
+      <Section title="Tracker" description="A tracker fitted to the vehicle reports its position to EcoImpact. Without one, the driver's phone reports while the route page is open.">
         <Panel className="grid gap-3 text-sm">
           <p className="text-muted">{trackers?.lastFix ? `Last position ${timeAgo(trackers.lastFix.at)}, from ${trackers.lastFix.source === 'device' ? 'a tracker' : "the driver's phone"}. ${trackers.fixesToday} position${trackers.fixesToday === 1 ? '' : 's'} today.` : 'No position has been received yet.'}</p>
           {trackers && trackers.devices.length > 0 && <ul className="divide-y divide-line rounded-md border border-line">{trackers.devices.map((x) => (

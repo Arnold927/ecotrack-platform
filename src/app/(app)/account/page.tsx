@@ -20,7 +20,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <div className="mt-8 grid max-w-4xl items-start gap-6 md:grid-cols-2">
         <Panel>
           <h2 className="mb-3 text-xl">Your details</h2>
-          <KeyValue cols={1} items={[{ label: 'Name', value: u.name }, { label: 'Email', value: u.email }, { label: 'Role', value: ROLE_LABEL[u.role] }, { label: 'Organisation', value: u.orgName ?? 'EcoTrack platform' }]} />
+          <KeyValue cols={1} items={[{ label: 'Name', value: u.name }, { label: 'Email', value: u.email }, { label: 'Role', value: ROLE_LABEL[u.role] }, { label: 'Organisation', value: u.orgName ?? 'EcoImpact platform' }]} />
         </Panel>
         <Panel>
           <h2 className="mb-3 text-xl">Change password</h2>

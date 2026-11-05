@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/form';
 import { cn } from '@/lib/utils';
 
 export const metadata = {
-  title: 'EcoTrack: every kilogram of waste, on the record',
+  title: 'EcoImpact: every kilogram of waste, on the record',
   description: 'Chain-of-custody records for urban waste in Kenya, from the kerb to the recycler, checked by someone other than the person who wrote them.',
 };
 
@@ -37,7 +37,7 @@ export default async function Landing() {
   return (
     <div className="min-h-dvh bg-bg">
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" aria-label="EcoTrack home"><Wordmark /></Link>
+        <Link href="/" aria-label="EcoImpact home"><Wordmark /></Link>
         <nav aria-label="Main" className="flex items-center gap-1 text-sm">
           <a href="#who" className="hidden rounded px-3 py-2 text-muted hover:text-ink sm:block">Who it is for</a>
           <a href="#proof" className="hidden rounded px-3 py-2 text-muted hover:text-ink sm:block">How a kilo is proven</a>
@@ -51,7 +51,7 @@ export default async function Landing() {
         <section className="mx-auto grid grid-cols-1 max-w-6xl gap-12 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:pt-16">
           <div>
             <h1 className="display text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">Every kilogram of waste, on the record.</h1>
-            <p className="mt-6 max-w-xl text-lg text-muted">Kenya&rsquo;s cities produce more waste than anyone can verify. EcoTrack gives each load a tag, a manifest, a weighbridge entry and an independent check, so collectors, recyclers, counties and producers can all point at the same number.</p>
+            <p className="mt-6 max-w-xl text-lg text-muted">Kenya&rsquo;s cities produce more waste than anyone can verify. EcoImpact gives each load a tag, a manifest, a weighbridge entry and an independent check, so collectors, recyclers, counties and producers can all point at the same number.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/request-access" className={cn(buttonVariants({ variant: 'action', size: 'lg' }))}>Request access</Link>
               <Link href="/login" className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }))}>Sign in</Link>
@@ -74,12 +74,12 @@ export default async function Landing() {
                     <p className="display num break-all text-2xl sm:text-3xl">TK7M2Q8XP4</p>
                     <p className="mt-1 text-sm text-muted">Recyclable plastics and paper</p>
                   </div>
-                  <Qr value="https://ecotrack.example/verify/TK7M2Q8XP4" size={88} className="shrink-0 max-sm:!size-16" />
+                  <Qr value="https://ecoimpact.example/verify/TK7M2Q8XP4" size={88} className="shrink-0 max-sm:!size-16" />
                 </div>
                 <div className="perforation my-5" />
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                  <div><dt className="text-muted">Picked up from</dt><dd className="font-medium">Kasarani Estate, Block C</dd></div>
-                  <div><dt className="text-muted">Collector</dt><dd className="font-medium">Route 4, Kiambu Road</dd></div>
+                  <div><dt className="text-muted">Picked up from</dt><dd className="font-medium">Nyali Estate, Block C</dd></div>
+                  <div><dt className="text-muted">Collector</dt><dd className="font-medium">Route 4, Moi Avenue</dd></div>
                   <div><dt className="text-muted">Collected</dt><dd className="num font-medium">412 kg</dd></div>
                   <div><dt className="text-muted">Weighed at facility</dt><dd className="num font-medium">409 kg</dd></div>
                 </dl>

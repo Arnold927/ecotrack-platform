@@ -1,12 +1,12 @@
-# Deploying EcoTrack
+# Deploying EcoImpact
 
-A one-page runbook for putting EcoTrack on a server, keeping it running, and getting back in when something goes wrong. It assumes Docker. Without Docker you need Node 22, PostgreSQL 16 and a process manager; the same steps apply.
+A one-page runbook for putting EcoImpact on a server, keeping it running, and getting back in when something goes wrong. It assumes Docker. Without Docker you need Node 22, PostgreSQL 16 and a process manager; the same steps apply.
 
 ## What you need
 
 - A small Linux server (2 CPUs and 4 GB of memory is enough for a pilot) with Docker and Docker Compose.
 - A domain name, for example `app.yourcompany.co.ke`, pointing at the server.
-- HTTPS in front of the app. EcoTrack does not terminate TLS itself. Caddy is the easiest option (see below).
+- HTTPS in front of the app. EcoImpact does not terminate TLS itself. Caddy is the easiest option (see below).
 - The credentials for the services you will switch on: M-Pesa (Daraja), Africa's Talking, an SMTP mailbox, and optionally an Anthropic key and a map tile provider.
 
 ## Settings (environment variables)
@@ -39,6 +39,28 @@ Put them in a file called `.env` next to `docker-compose.yml`. Never commit it.
 4. Open the link it prints, choose a password, sign in. Then open **Your account** and turn on two-step sign-in (optional, but suggested for administrators): scan the QR code with an authenticator app, type the code, and **save the ten recovery codes** somewhere safe.
 5. Add everyone else from **Administration → Users → Invite someone**. They each need their own email address, which is also their username.
 6. Enter the integrations under **Integrations** (or in `.env`), and use each one's test button.
+
+## Deploying on Render
+
+`render.yaml` in the project root describes the service, so Render can create it for you. The steps, with Neon as the database:
+
+1. **Database.** In Neon, use the `production` branch (never the `dev` branch) and copy its **direct** connection string (turn "Connection pooling" off). Put Render in the Neon project's region if Render offers it (Neon Frankfurt pairs with Render Frankfurt).
+2. **Code on GitHub.** Push the project to a private GitHub repository. `.env` is ignored by Git and must stay out. `render.yaml` has to sit at the repository root; if the project is in a sub-folder, add `rootDir: <folder>` under the service.
+3. **Create the service.** Render dashboard > **New > Blueprint**, connect the repository, and fill in the values it asks for: `DATABASE_URL`, `SESSION_SECRET` (`openssl rand -base64 48`, kept somewhere safe), `LEGAL_*`. `DEMO_LOGINS` is already `0`.
+4. **First deploy** builds, applies migrations on start, and shows an `onrender.com` address. Open `/api/health`; it should say `{"ok":true}`.
+5. **Set `APP_URL`** to that address (or your own domain) under the service's **Environment** tab and save; Render redeploys. Add `NEXT_PUBLIC_MAP_TILE_URL` and `NEXT_PUBLIC_MAP_ATTRIBUTION` the same way if you use a map provider (they are read at build time).
+6. **Create the first administrator from your own computer**, because free services have no shell. In Git Bash, in the project folder:
+   ```
+   DATABASE_URL="<production direct string>" APP_URL="https://<your address>" npm run db:create-admin -- --org "Your Company Ltd" --name "Full Name" --email you@yourcompany.co.ke --load-reference
+   ```
+   Open the link it prints. Do not run `db:seed` or `db:reset` against production.
+
+Things to know:
+
+- A **free** service sleeps after 15 minutes without traffic and takes about a minute to wake. Use a paid instance for real users. Free services have no shell, no pre-deploy command and no cron jobs; the start command above runs the migrations instead.
+- If the build stops with "JavaScript heap out of memory", the build machine for your plan is too small: move to a larger instance for the build.
+- The nightly jobs (`db:snapshot-ratings`, `db:prune-positions`) need a scheduler. A Render Cron Job is a paid service; a scheduled GitHub Actions workflow that runs the same npm scripts with `DATABASE_URL` as a secret works for free.
+- Updates: push to `main` and Render redeploys. Take a Neon backup (a branch from `production`) first when a release changes the database.
 
 ## HTTPS with Caddy
 

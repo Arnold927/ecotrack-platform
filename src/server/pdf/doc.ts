@@ -7,7 +7,7 @@ export const C = { ink: '#14212B', muted: '#5B6B76', line: '#D9E0E4', primary: '
 export type Doc = InstanceType<typeof PDFDocument>;
 
 export function newDoc(title: string): Doc {
-  return new PDFDocument({ size: 'A4', margins: { top: 48, bottom: 56, left: 48, right: 48 }, info: { Title: title, Producer: 'EcoTrack', Creator: 'EcoTrack' }, bufferPages: true });
+  return new PDFDocument({ size: 'A4', margins: { top: 48, bottom: 56, left: 48, right: 48 }, info: { Title: title, Producer: 'EcoImpact', Creator: 'EcoImpact' }, bufferPages: true });
 }
 
 export function toBuffer(doc: Doc): Promise<Buffer> {
@@ -21,7 +21,7 @@ export function toBuffer(doc: Doc): Promise<Buffer> {
 export function header(doc: Doc, title: string, subtitle: string) {
   const w = doc.page.width - 96;
   doc.rect(48, 40, w, 4).fill(C.primary);
-  doc.fillColor(C.primary).font('Helvetica-Bold').fontSize(11).text('EcoTrack', 48, 54);
+  doc.fillColor(C.primary).font('Helvetica-Bold').fontSize(11).text('EcoImpact', 48, 54);
   doc.fillColor(C.ink).font('Helvetica-Bold').fontSize(22).text(title, 48, 72);
   doc.fillColor(C.muted).font('Helvetica').fontSize(10).text(subtitle, 48, 100);
   doc.moveTo(48, 122).lineTo(48 + w, 122).strokeColor(C.line).lineWidth(1).stroke();

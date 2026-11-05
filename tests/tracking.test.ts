@@ -106,8 +106,8 @@ describe('speeding', () => {
 });
 
 describe('depots and dumpsites', () => {
-  const depot: Place = { id: 'd1', name: 'Ruiru depot', kind: 'depot', lat: -1.2864, lon: 36.8, radiusM: 200 };
-  const dump: Place = { id: 'd2', name: 'Dandora', kind: 'dumpsite', lat: -1.2864, lon: 36.83, radiusM: 300 };
+  const depot: Place = { id: 'd1', name: 'Kwale depot', kind: 'depot', lat: -1.2864, lon: 36.8, radiusM: 200 };
+  const dump: Place = { id: 'd2', name: 'Mombasa dumpsite', kind: 'dumpsite', lat: -1.2864, lon: 36.83, radiusM: 300 };
   it('times a stay in each place and labels stops inside one', () => {
     const f = [...park(0, 36.8, 1800, true), ...drive(1860, 36.8, 36, 300), ...park(2190, 36.8 + (36 * (300 / 3600)) / KM_PER_DEG, 900, true)];
     const v = findVisits(f, [depot, dump]);
@@ -115,7 +115,7 @@ describe('depots and dumpsites', () => {
     expect(v[0].place.id).toBe('d1');
     expect(v[0].seconds).toBeGreaterThanOrEqual(1800);
     const s = analyse(f, [depot, dump]);
-    expect(s.stops[0].place?.name).toBe('Ruiru depot');
+    expect(s.stops[0].place?.name).toBe('Kwale depot');
     expect(s.atPlace['d1']).toBeGreaterThanOrEqual(1800);
     expect(s.atPlace['d2']).toBeUndefined();
   });
