@@ -38,7 +38,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       <section className="flex flex-col justify-center px-6 py-12 sm:px-12">
         <div className="mx-auto w-full max-w-sm">
-          <div className="mb-10 lg:hidden"><Wordmark /></div>
+          <div className="mb-6 lg:hidden"><Link href="/" aria-label="EcoImpact home" className="inline-flex"><Wordmark /></Link></div>
+          <p className="mb-10 text-sm"><Link href="/" className="text-muted underline-offset-2 hover:text-ink hover:underline">&larr; Back to home</Link></p>
           <h1 className="text-3xl">Sign in</h1>
           <p className="mt-1 text-muted">Use the email your organisation registered with.</p>
           {sp.reset && <p role="status" className="mt-4 rounded border border-ok/30 bg-ok-soft px-3 py-2 text-sm text-ok">Password changed. Sign in with the new one.</p>}

@@ -9,7 +9,7 @@ export const metadata = { title: 'Reset password' };
 export default function ForgotPage() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-12">
-      <Wordmark className="mb-10" />
+      <Link href="/" aria-label="EcoImpact home" className="mb-10 inline-flex"><Wordmark /></Link>
       <h1 className="text-3xl">Reset your password</h1>
       <p className="mt-1 text-muted">Enter your email and we will send a link that works for one hour.</p>
       <ActionForm inlineError action={requestResetAction} className="mt-8">

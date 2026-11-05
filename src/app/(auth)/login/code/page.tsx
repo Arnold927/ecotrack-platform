@@ -17,7 +17,7 @@ export default async function CodePage({ searchParams }: { searchParams: Promise
   return (
     <div className="flex min-h-dvh flex-col justify-center px-6 py-12 sm:px-12">
       <div className="mx-auto w-full max-w-sm">
-        <div className="mb-10"><Wordmark /></div>
+        <div className="mb-10"><Link href="/" aria-label="EcoImpact home" className="inline-flex"><Wordmark /></Link></div>
         <h1 className="text-3xl">Enter your code</h1>
         <p className="mt-1 text-muted">Open your authenticator app and type the 6-digit code for EcoImpact.</p>
         <CodeForm next={sp.next} />

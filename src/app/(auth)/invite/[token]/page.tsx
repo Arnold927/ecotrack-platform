@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { LinkProblem } from '@/components/link-problem';
 import { Wordmark } from '@/components/logo';
 import { ActionForm, FormField, SubmitButton } from '@/components/action-form';
@@ -14,7 +15,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (!inv) return <LinkProblem title="This invitation can’t be used">It has expired or was already used to create an account. Ask the person who invited you to send a new one.</LinkProblem>;
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-12">
-      <Wordmark className="mb-10" />
+      <Link href="/" aria-label="EcoImpact home" className="mb-10 inline-flex"><Wordmark /></Link>
       <h1 className="text-3xl">Join {inv.orgName}</h1>
       <p className="mt-1 text-muted">You are invited as {ROLE_LABEL[inv.i.role].toLowerCase()} using {inv.i.email}.</p>
       <ActionForm inlineError action={acceptInviteAction} className="mt-8">
