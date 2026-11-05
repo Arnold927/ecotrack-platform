@@ -6,7 +6,7 @@ import { requireUser } from '@/server/auth/session';
 import { canOpen } from '@/lib/nav';
 import { Sidebar } from '@/components/shell/sidebar';
 import { Topbar } from '@/components/shell/topbar';
-import { supportPhone, supportPhone2 } from '@/lib/support';
+import { supportEmail, supportPhone, supportPhone2 } from '@/lib/support';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -24,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           user={{ name: user.name, email: user.email, role: user.role, orgName: user.orgName, orgType: user.orgType }}
           supportPhone={supportPhone()}
           supportPhone2={supportPhone2()}
+          supportEmail={supportEmail()}
           notifications={rows.map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, kind: n.kind, createdAt: n.createdAt.toISOString(), read: !!n.readAt }))}
         />
         <main id="main" tabIndex={-1} className="focus:outline-none mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>

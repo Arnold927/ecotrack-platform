@@ -3,7 +3,7 @@
 **Goal:** by the end, each person has recorded a pickup with no signal, seen it wait on the phone, and seen it send when signal came back. They know what to do when a button says "No connection", and who to call.
 
 **Who:** up to 8 collectors or drivers per session, each with their own phone.
-**You need:** each person's account already created (see below), the printed field guide (open `/help/field` in the app and press **Print this page**, one copy per person), and the support number on a board: 0759 657 590.
+**You need:** each person's account already created (see below), the printed field guide (open `/help/field` in the app and press **Print this page**, one copy per person), and the support numbers on a board: 0759 657 590 and 0724 406 054.
 
 ## Before the session
 

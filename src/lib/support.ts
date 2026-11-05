@@ -6,6 +6,17 @@ export const DEFAULT_SUPPORT_PHONE = '0759657590';
 /** A second line, shown beside the first. Set SUPPORT_PHONE_2 to change it. Calls only: WhatsApp opens on the first number. */
 export const DEFAULT_SUPPORT_PHONE_2 = '0724406054';
 
+/** Where people write instead of calling. Set SUPPORT_EMAIL to change it. */
+export const DEFAULT_SUPPORT_EMAIL = 'hello@ecoimpact.africa';
+
+export function supportEmail(env: Record<string, string | undefined> = process.env): string {
+  const raw = (env.SUPPORT_EMAIL ?? '').trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw) ? raw : DEFAULT_SUPPORT_EMAIL;
+}
+
+/** A mailto: link that opens with the subject and the first lines of the message already written. */
+export const mailtoHref = (email: string, subject: string, body: string) => `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
 export function supportPhone(env: Record<string, string | undefined> = process.env): string {
   const raw = (env.SUPPORT_PHONE ?? '').trim();
   return /^(\+?254|0)[17]\d{8}$/.test(raw.replace(/[\s-]/g, '')) ? raw : DEFAULT_SUPPORT_PHONE;
