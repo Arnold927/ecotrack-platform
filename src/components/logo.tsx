@@ -1,21 +1,26 @@
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
-/** The same mark as the website: a rounded tile, a line rising through the chain steps, and a hi-vis dot at the end. */
-export function LogoMark({ className }: { className?: string }) {
+/**
+ * The Eco Africa Impact Systems logo: the Africa map with the recycling symbol, and the name beside it.
+ * It is a transparent image. On a dark background it is drawn all white, so one file serves both.
+ * `tone="light"` forces the white version for a panel that is always dark, such as the sign-in side panel.
+ */
+const FILTER_DARK = 'dark:brightness-0 dark:invert';
+const FILTER_LIGHT = 'brightness-0 invert';
+
+/** The map and recycling symbol on their own, for the collapsed sidebar. */
+export function LogoMark({ className, tone = 'auto' }: { className?: string; tone?: 'auto' | 'light' }) {
   return (
-    <svg viewBox="0 0 30 30" className={cn('size-7', className)} aria-hidden>
-      <rect width="30" height="30" rx="7" style={{ fill: 'var(--logo-tile, hsl(var(--primary)))' }} />
-      <path d="M7 20.5 13 14l4 3.5 6-8" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="23" cy="9.5" r="2.6" style={{ fill: 'hsl(var(--action))' }} />
-    </svg>
+    <Image src="/brand/logo-mark.webp" alt="" width={183} height={150} unoptimized priority
+      className={cn('h-8 w-auto', tone === 'light' ? FILTER_LIGHT : FILTER_DARK, className)} />
   );
 }
 
-export function Wordmark({ className }: { className?: string }) {
+/** The full logo. `className` can set the height (for example `h-12`) or scale it. */
+export function Wordmark({ className, tone = 'auto' }: { className?: string; tone?: 'auto' | 'light' }) {
   return (
-    <span className={cn('inline-flex items-center gap-2', className)}>
-      <LogoMark />
-      <span className="display text-xl font-bold leading-none">EcoImpact</span>
-    </span>
+    <Image src="/brand/logo.webp" alt="Eco Africa Impact Systems" width={504} height={150} unoptimized priority
+      className={cn('h-10 w-auto', tone === 'light' ? FILTER_LIGHT : FILTER_DARK, className)} />
   );
 }

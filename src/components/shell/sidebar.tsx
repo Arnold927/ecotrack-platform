@@ -105,7 +105,7 @@ export function Sidebar({ role, orgType }: { role: Role; orgType?: OrgType | nul
   return (
     <aside className={cn('no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface transition-[width] md:flex', collapsed ? 'w-16' : 'w-60')}>
       <div className={cn('flex h-14 items-center', collapsed ? 'justify-center' : 'px-4')}>
-        <Link href={homeFor(role)} aria-label="EcoImpact home">{collapsed ? <LogoMark /> : <Wordmark />}</Link>
+        <Link href={homeFor(role)} aria-label="EcoImpact home">{collapsed ? <LogoMark className="h-8" /> : <Wordmark className="h-9" />}</Link>
       </div>
       <NavList role={role} orgType={orgType} collapsed={collapsed} />
       <button onClick={toggle} className="flex h-11 items-center gap-2 border-t border-line px-4 text-sm text-muted hover:text-ink" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>

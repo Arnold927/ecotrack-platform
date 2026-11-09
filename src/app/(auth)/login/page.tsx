@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="grid grid-cols-1 min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <section className="hidden bg-primary p-12 text-primary-fg lg:flex lg:flex-col lg:justify-between" aria-hidden>
-        <div className="flex items-center gap-2 [--logo-notch:hsl(var(--primary))] [--logo-tile:#fff]"><Wordmark className="[&_span]:text-primary-fg" /></div>
+        <div className="flex items-center gap-2"><Wordmark tone="light" className="h-14" /></div>
         <div>
           <p className="display max-w-[16ch] text-5xl font-bold leading-[1.02]">Every kilogram, traced to where it ended up.</p>
           <div className="ticket mt-10 max-w-md text-ink [--notch-y:5.25rem]">
