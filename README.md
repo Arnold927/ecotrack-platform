@@ -45,6 +45,8 @@ Sign in with any `@ecotrack.test` address and the password `EcoTrack#2026`:
 | `producer@` `producer2@` `pro@` | Producers and a producer responsibility organisation |
 | `ngo@` `greenbelt@` `funder@` | NGO partners and a funder |
 | `resident@` | Resident |
+| `envmanager@` `hotel@` | Environment managers of two demo businesses (a dairy and a lakeside lodge) |
+| `consultant@` | Environmental consultant, linked to both |
 | `admin@` | Platform admin (also sees access requests from the public site) |
 
 For a real deployment, set `DEMO_LOGINS=0` (or remove it) so the login page stops listing demo accounts, **do not run the seed**, and create the first administrator with `npm run db:create-admin` instead. Step by step, with backups, HTTPS, monitoring and recovery: **`docs/DEPLOYMENT.md`**.
@@ -55,6 +57,7 @@ For a real deployment, set `DEMO_LOGINS=0` (or remove it) so the login page stop
 |---|---|
 | `npm run dev` / `build` / `start` | Develop, build, serve on port 9002 |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm run reports:run-scheduled` | Makes the scheduled environmental reports that are due. Run it daily |
 | `npm test` | Vitest. Rebuilds and seeds a separate `ecotrack_test` database first |
 | `npm run db:migrate` / `db:seed` / `db:reset` | Apply migrations, load demo data, wipe and re-migrate |
 | `npm run db:create-admin -- --org "Name" --name "Full Name" --email you@co.ke` | Creates the first administrator (and operator organisation) on a clean database, with no demo data and no password shown: it prints a one-time link where the person chooses their own. `--role platform_admin` for a platform admin, `--load-reference` for the starting emission factors, fee schedule and EPR rates (illustrative figures) |
@@ -127,6 +130,10 @@ Not tested: a real tracker or vendor platform, a phone's real GPS on the road, m
 ## Eco rating and ESG score
 
 **Insight → Eco rating and ESG** gives each collection and recycling organisation an eco rating (A to E, 1 to 5 stars) and an ESG score with Environmental, Social and Governance parts, worked out from its own records. Facilities show a site rating, the Overview shows both scores, an administrator can issue a certificate with a public check link, and a trend line shows how both scores move. The source documents name the pillars but give no formula, so the weights are EcoImpact's own. A NEMA officer or platform admin can change them in the app; each change is saved as a new version, and every certificate names the version it was issued under. How each measure is counted, the minimum records it needs and what is not done are in [docs/RATING.md](docs/RATING.md).
+
+## Environment, carbon, management system and biodiversity
+
+Business and consultancy accounts get **Environment** (electricity, fuel, water, wastewater and waste by site and month; meters and readings; targets; evidence files), **Carbon footprint** (scopes 1 to 3, partial for scope 3), an **ISO 14001-structured management system** (aspects, objectives, audits, findings), **Biodiversity** (habitats, species, restoration with survival checks), four report types with monthly or yearly scheduling, and a **Consultancy** area where one firm works on several clients that have linked to it with their consent. The built-in emission factors are indicative and the Kenya grid value is a placeholder: confirm them before issuing any figure. How each part works, and what is not built or tested, is in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 
 ## Two-step sign-in, help and training
 

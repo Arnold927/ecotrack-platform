@@ -6,3 +6,4 @@ export * from './epr';
 export * from './business';
 export * from './tracking';
 export * from './ratings';
+export * from './environment';

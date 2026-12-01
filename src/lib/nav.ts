@@ -3,6 +3,7 @@ import {
   Stamp, ShieldCheck, Gavel, Mountain, Landmark, Megaphone, Recycle, Coins, HandCoins, Users2, Handshake, Globe2, Gift,
   Users, Receipt, BookOpen, UserCog, Banknote, Boxes, LifeBuoy, Mail, Store, LineChart, FileText, Settings, Plug, Upload, ScrollText,
   ClipboardCheck, Leaf, Award, Home, Camera, BadgeCheck, FileBarChart, CalendarClock, Wallet, Clock, ListChecks, Inbox, MapPinned, Activity, Warehouse,
+  Droplets, Gauge, Target, Footprints, Sprout, ShieldAlert, Paperclip, Briefcase, KeyRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { can, type OrgType, type Permission, type Role } from '@/server/rbac';
@@ -10,8 +11,31 @@ import { can, type OrgType, type Permission, type Role } from '@/server/rbac';
 export type NavItem = { href: string; label: string; icon: LucideIcon; perm?: Permission; roles?: Role[]; orgs?: OrgType[] };
 export type NavGroup = { label: string; items: NavItem[] };
 
+/** Organisation types that existed before the environment modules. The old Overview page is theirs; the new ones start at Environment. */
+const OLD_ORGS: OrgType[] = ['operator', 'recycler', 'municipality', 'regulator', 'producer', 'pro', 'ngo', 'cbo', 'funder'];
+const ENV_ORGS: OrgType[] = ['operator', 'recycler', 'business', 'consultant'];
+
 export const NAV: NavGroup[] = [
-  { label: 'Overview', items: [{ href: '/overview', label: 'Overview', icon: LayoutDashboard }, { href: '/hr/me', label: 'My time and pay', icon: Clock, perm: 'self:hr', orgs: ['operator', 'recycler'] }] },
+  { label: 'Overview', items: [{ href: '/overview', label: 'Overview', icon: LayoutDashboard, orgs: OLD_ORGS }, { href: '/hr/me', label: 'My time and pay', icon: Clock, perm: 'self:hr', orgs: ['operator', 'recycler'] }] },
+  {
+    label: 'Consultancy',
+    items: [
+      { href: '/consultancy', label: 'Clients', icon: Briefcase, perm: 'consultancy:manage', orgs: ['consultant'] },
+    ],
+  },
+  {
+    label: 'Environment',
+    items: [
+      { href: '/environment', label: 'Environment overview', icon: Droplets, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/environment/data', label: 'Meters and readings', icon: Gauge, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/environment/targets', label: 'Targets', icon: Target, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/footprint', label: 'Carbon footprint', icon: Footprints, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/biodiversity', label: 'Biodiversity', icon: Sprout, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/ems', label: 'Management system', icon: ShieldAlert, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/environment/evidence', label: 'Evidence files', icon: Paperclip, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/environment/access', label: 'Consultant access', icon: KeyRound, perm: 'consultancy:share', orgs: ['operator', 'recycler', 'business'] },
+    ],
+  },
   {
     label: 'Chain of custody',
     items: [
@@ -165,4 +189,4 @@ export function navFor(role: Role, orgType: OrgType | null = null): NavGroup[] {
   })).filter((g) => g.items.length);
 }
 
-export const homeFor = (role: Role) => (role === 'client_user' ? '/portal' : role === 'community_user' ? '/community' : '/overview');
+export const homeFor = (role: Role) => (role === 'client_user' ? '/portal' : role === 'community_user' ? '/community' : role === 'consultant' ? '/consultancy' : role === 'env_manager' ? '/environment' : '/overview');

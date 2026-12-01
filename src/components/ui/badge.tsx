@@ -37,6 +37,8 @@ const STATUS_TONE: Record<string, VariantProps<typeof badge>['tone']> = {
   collected: 'neutral', received: 'info', high: 'danger', medium: 'warn', low: 'neutral', critical: 'danger',
   notice_issued: 'warn', penalty_invoiced: 'warn', escalated: 'danger', conditional: 'warn', fail: 'danger', pass: 'ok', more_info: 'warn', acknowledged: 'info', assigned: 'info', in_progress: 'info',
   new: 'warn', urgent: 'danger', normal: 'neutral', renewed: 'neutral', minor: 'neutral', major: 'warn', waived: 'neutral', upcoming: 'info', paid_partial: 'warn', partially_paid: 'warn', void: 'neutral',
+  achieved: 'ok', on_track: 'ok', behind: 'warn', no_data: 'neutral', missed: 'danger', major_nc: 'danger', minor_nc: 'warn', observation: 'neutral', opportunity: 'info',
+  internal_audit: 'neutral', external_audit: 'info', management_review: 'primary', good: 'ok', fair: 'warn', poor: 'danger',
   accepted: 'ok', declined: 'neutral', full: 'warn', sold: 'neutral', listed: 'info', redeemed: 'ok', available: 'ok', maintenance: 'warn', reconciled: 'ok', unmatched: 'warn',
 };
 export const statusLabel = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());

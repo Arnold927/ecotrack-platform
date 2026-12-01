@@ -195,7 +195,7 @@ describe('permissions', () => {
   });
   it('limits platform and admin powers to the right roles', () => {
     expect(ROLES.filter((r) => can(r, 'platform:manage'))).toEqual(['platform_admin']);
-    expect(ROLES.filter((r) => can(r, 'users:manage')).sort()).toEqual(['administrator', 'platform_admin']);
+    expect(ROLES.filter((r) => can(r, 'users:manage')).sort()).toEqual(['administrator', 'consultant', 'env_manager', 'platform_admin']);
     expect(ROLES.filter((r) => can(r, 'portal:client'))).toEqual(['client_user']);
   });
   it('only lets regulators verify processing batches', () => {

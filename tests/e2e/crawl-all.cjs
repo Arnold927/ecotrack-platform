@@ -7,7 +7,7 @@
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:9002';
 const PASSWORD = process.env.DEMO_PASSWORD || 'EcoTrack#2026';
-const ALL = ['admin', 'administrator', 'fleet', 'accountant', 'clients', 'collector', 'client', 'recycler', 'recycler2', 'municipality', 'nema', 'producer', 'producer2', 'pro', 'ngo', 'greenbelt', 'funder', 'resident'].map((u) => `${u}@ecotrack.test`);
+const ALL = ['admin', 'administrator', 'fleet', 'accountant', 'clients', 'collector', 'client', 'recycler', 'recycler2', 'municipality', 'nema', 'producer', 'producer2', 'pro', 'ngo', 'greenbelt', 'funder', 'resident', 'envmanager', 'hotel', 'consultant'].map((u) => `${u}@ecotrack.test`);
 const IGNORE = /ERR_TUNNEL|openstreetmap|tile\.|Failed to load resource.*(tile|osm)/i;
 
 (async () => {

@@ -1,6 +1,7 @@
 export const ROLES = [
   'administrator', 'fleet_manager', 'accountant', 'client_manager', 'waste_recycler', 'waste_collector',
   'municipality', 'nema_officer', 'producer', 'ngo_partner', 'funder', 'client_user', 'community_user', 'platform_admin',
+  'env_manager', 'consultant',
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -19,12 +20,16 @@ export const ROLE_LABEL: Record<Role, string> = {
   client_user: 'Client',
   community_user: 'Resident',
   platform_admin: 'Platform admin',
+  env_manager: 'Environmental manager',
+  consultant: 'Environmental consultant',
 };
 
-export const ORG_TYPES = ['operator', 'recycler', 'municipality', 'regulator', 'producer', 'pro', 'ngo', 'cbo', 'funder'] as const;
+export const ORG_TYPES = ['operator', 'recycler', 'municipality', 'regulator', 'producer', 'pro', 'ngo', 'cbo', 'funder', 'business', 'consultant'] as const;
 export type OrgType = (typeof ORG_TYPES)[number];
 
 const ALL = [...ROLES] as Role[];
+/** Roles that only work with environmental records, never with a waste operation's own books, fleet or people. */
+const ENV_ONLY: Role[] = ['env_manager', 'consultant'];
 const OPS_ADMIN: Role[] = ['administrator', 'platform_admin'];
 
 /** Permission → roles allowed. Modules are listed in nav.ts; these govern server-side writes and reads. */
@@ -38,7 +43,7 @@ export const PERMISSIONS = {
   'processing:read': ['administrator', 'waste_recycler', 'municipality', 'nema_officer', 'funder', 'producer', 'platform_admin'],
   'processing:write': ['administrator', 'waste_recycler', 'platform_admin'],
   'processing:verify': ['nema_officer', 'municipality', 'platform_admin'],
-  'facilities:read': ALL.filter((r) => r !== 'client_user' && r !== 'community_user'),
+  'facilities:read': ALL.filter((r) => r !== 'client_user' && r !== 'community_user' && !ENV_ONLY.includes(r)),
   'facilities:write': ['administrator', 'waste_recycler', 'platform_admin'],
   'landfill:read': ['municipality', 'nema_officer', 'platform_admin'],
   'landfill:write': ['municipality', 'platform_admin'],
@@ -65,7 +70,7 @@ export const PERMISSIONS = {
   'fleet:write': ['administrator', 'fleet_manager', 'platform_admin'],
   'hr:read': ['administrator', 'fleet_manager', 'accountant', 'platform_admin'],
   'hr:write': ['administrator', 'accountant', 'platform_admin'],
-  'self:hr': ALL.filter((r) => !['client_user', 'community_user', 'platform_admin'].includes(r)),
+  'self:hr': ALL.filter((r) => !['client_user', 'community_user', 'platform_admin', ...ENV_ONLY].includes(r)),
   'finance:read': ['administrator', 'accountant', 'platform_admin'],
   'finance:write': ['administrator', 'accountant', 'platform_admin'],
   'finance:review': ['administrator', 'fleet_manager', 'platform_admin'],
@@ -74,20 +79,25 @@ export const PERMISSIONS = {
   'marketing:manage': ['administrator', 'client_manager', 'platform_admin'],
   'inventory:manage': ['administrator', 'fleet_manager', 'platform_admin'],
   'tasks:manage': ['administrator', 'fleet_manager', 'accountant', 'client_manager', 'waste_recycler', 'platform_admin'],
-  'marketplace:browse': ALL.filter((r) => !['client_user', 'community_user'].includes(r)),
+  'marketplace:browse': ALL.filter((r) => !['client_user', 'community_user', ...ENV_ONLY].includes(r)),
   'marketplace:sell': ['administrator', 'waste_recycler', 'ngo_partner', 'platform_admin'],
-  'reports:generate': ['administrator', 'accountant', 'waste_recycler', 'municipality', 'nema_officer', 'producer', 'funder', 'ngo_partner', 'platform_admin'],
+  'reports:generate': ['administrator', 'accountant', 'waste_recycler', 'municipality', 'nema_officer', 'producer', 'funder', 'ngo_partner', 'env_manager', 'consultant', 'platform_admin'],
   'ai:use': ['administrator', 'fleet_manager', 'municipality', 'nema_officer', 'waste_recycler', 'producer', 'ngo_partner', 'funder', 'platform_admin'],
   'ratings:read': ['administrator', 'fleet_manager', 'waste_recycler', 'municipality', 'nema_officer', 'funder', 'producer', 'ngo_partner', 'platform_admin'],
   'ratings:issue': ['administrator'],
   'analytics:read': ['administrator', 'fleet_manager', 'municipality', 'nema_officer', 'funder', 'waste_recycler', 'platform_admin'],
   'citizen:report': ['community_user', 'client_user', 'administrator', 'client_manager', 'municipality', 'platform_admin'],
   'citizen:triage': ['municipality', 'platform_admin'],
-  'users:manage': OPS_ADMIN,
+  'users:manage': [...OPS_ADMIN, 'env_manager', 'consultant'],
   'settings:manage': OPS_ADMIN,
   'integrations:manage': OPS_ADMIN,
   'import:run': OPS_ADMIN,
-  'audit:read': ['administrator', 'nema_officer', 'municipality', 'platform_admin'],
+  'audit:read': ['administrator', 'nema_officer', 'municipality', 'env_manager', 'consultant', 'platform_admin'],
+  // environment, carbon, biodiversity and the management system: for any organisation that measures its own footprint, and for consultants working on a client's behalf
+  'env:read': ['administrator', 'env_manager', 'consultant', 'platform_admin'],
+  'env:write': ['administrator', 'env_manager', 'consultant', 'platform_admin'],
+  'consultancy:manage': ['consultant', 'platform_admin'],
+  'consultancy:share': ['administrator', 'env_manager', 'platform_admin'],
   'portal:client': ['client_user'],
   'platform:manage': ['platform_admin'],
 } as const satisfies Record<string, readonly Role[]>;
@@ -112,4 +122,6 @@ export const ASSIGNABLE_ROLES: Record<OrgType, Role[]> = {
   ngo: ['ngo_partner'],
   cbo: ['ngo_partner'],
   funder: ['funder'],
+  business: ['env_manager'],
+  consultant: ['consultant'],
 };

@@ -11,6 +11,8 @@ import { all, chainScope, ownOrg } from './scope';
 import { reportHash } from './verify';
 import { verifyToken } from '@/domain/codes';
 import { r2 } from '@/domain/finance';
+import { ENV_REPORTS, isEnvReportKind, type EnvReportKind } from './env/reports';
+import { assertOrgAccess } from './env/access';
 
 type Summary = Record<string, number | string>;
 export const REPORT_KINDS = {
@@ -18,12 +20,16 @@ export const REPORT_KINDS = {
   finance: { title: 'Financial summary', blurb: 'Revenue, costs, invoices raised and money received in the period.', roles: ['administrator', 'accountant', 'platform_admin'] as Role[] },
   impact: { title: 'Verified impact', blurb: 'Material recovered, diversion from disposal and emissions avoided, counting only independently verified batches.', roles: ['funder', 'nema_officer', 'municipality', 'producer', 'platform_admin'] as Role[] },
   informal: { title: 'Informal sector payments', blurb: 'Collectors registered and paid through your organisation in the period.', roles: ['ngo_partner', 'platform_admin'] as Role[] },
+  environment: { title: ENV_REPORTS.environment.title, blurb: ENV_REPORTS.environment.blurb, roles: ['administrator', 'env_manager', 'consultant', 'platform_admin'] as Role[] },
+  footprint: { title: ENV_REPORTS.footprint.title, blurb: ENV_REPORTS.footprint.blurb, roles: ['administrator', 'env_manager', 'consultant', 'platform_admin'] as Role[] },
+  biodiversity: { title: ENV_REPORTS.biodiversity.title, blurb: ENV_REPORTS.biodiversity.blurb, roles: ['administrator', 'env_manager', 'consultant', 'platform_admin'] as Role[] },
+  ems_review: { title: ENV_REPORTS.ems_review.title, blurb: ENV_REPORTS.ems_review.blurb, roles: ['administrator', 'env_manager', 'consultant', 'platform_admin'] as Role[] },
 } as const;
 export type ReportKind = keyof typeof REPORT_KINDS;
 export const kindsFor = (role: Role) => (Object.keys(REPORT_KINDS) as ReportKind[]).filter((k) => REPORT_KINDS[k].roles.includes(role));
 
 export const reportInput = z.object({
-  kind: z.enum(['chain', 'finance', 'impact', 'informal']),
+  kind: z.enum(['chain', 'finance', 'impact', 'informal', 'environment', 'footprint', 'biodiversity', 'ems_review']),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the first day.'),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the last day.'),
 });
@@ -79,12 +85,32 @@ async function informalSummary(u: SessionUser, from: Date, to: Date): Promise<Su
   return { 'Collectors registered': c.n, 'Collectors active in the period': s.who, 'Deliveries verified': s.n, 'Material delivered (kg)': r2(n(s.kg)), 'Paid to collectors (KES)': r2(n(s.kes)), 'Points awarded': n(s.pts) };
 }
 
-export async function generateReport(user: SessionUser, raw: z.input<typeof reportInput>) {
+/**
+ * Environmental reports belong to the organisation being reported on, which for a consultant is the client they are working for.
+ * `forOrgId` is that organisation; it is checked, so a forged value cannot reach another tenant.
+ */
+export async function saveEnvReport(a: { orgId: string; userId: string | null; kind: EnvReportKind; from: string; to: string }) {
+  const summary = await ENV_REPORTS[a.kind].build(a.orgId, a.from, a.to);
+  const title = `${ENV_REPORTS[a.kind].title}, ${a.from} to ${a.to}`;
+  const params = { from: a.from, to: a.to };
+  const report = { kind: a.kind, title, params, summary };
+  const [row] = await db.insert(t.savedReports).values({ orgId: a.orgId, ...report, verifyToken: verifyToken(), contentHash: reportHash(report), generatedBy: a.userId }).returning();
+  await audit({ orgId: a.orgId, userId: a.userId, action: a.userId ? 'report.generated' : 'report.scheduled', entity: 'report', entityId: row.id, detail: { kind: a.kind, from: a.from, to: a.to } });
+  return row;
+}
+
+export async function generateReport(user: SessionUser, raw: z.input<typeof reportInput>, forOrgId?: string) {
   ensure(user, 'reports:generate');
   const i = reportInput.parse(raw);
   if (!kindsFor(user.role).includes(i.kind)) throw new UserError('Your role cannot generate this report.');
   if (i.to < i.from) throw new UserError('The last day is before the first day.');
   if (new Date(i.to).getTime() - new Date(i.from).getTime() > 400 * 864e5) throw new UserError('Choose a period of at most 13 months.');
+  if (isEnvReportKind(i.kind)) {
+    const orgId = forOrgId ?? user.orgId;
+    if (!orgId) throw new UserError('Choose an organisation first.');
+    await assertOrgAccess(user, orgId);
+    return saveEnvReport({ orgId, userId: user.id, kind: i.kind, from: i.from, to: i.to });
+  }
   if (!user.orgId && user.role !== 'platform_admin') throw new UserError('Reports belong to an organisation account.');
   const from = startOf(i.from), to = endOf(i.to);
   const summary = i.kind === 'chain' ? await chainSummary(user, from, to) : i.kind === 'finance' ? await financeSummary(user, from, to, i.from, i.to) : i.kind === 'impact' ? await impactSummary(user, from, to) : await informalSummary(user, from, to);
@@ -98,15 +124,23 @@ export async function generateReport(user: SessionUser, raw: z.input<typeof repo
   return row;
 }
 
-export async function reportsOverview(user: SessionUser) {
+export async function reportsOverview(user: SessionUser, forOrgId?: string) {
   ensure(user, 'reports:generate');
-  const rows = await db.select({ r: t.savedReports, by: t.users.name }).from(t.savedReports).leftJoin(t.users, eq(t.users.id, t.savedReports.generatedBy)).where(ownOrg(user, t.savedReports.orgId)).orderBy(desc(t.savedReports.createdAt)).limit(100);
+  // A consultant sees the reports of the client they are working on, not their own firm's.
+  const scope = forOrgId && (user.role === 'consultant' || user.role === 'platform_admin') ? (await assertOrgAccess(user, forOrgId), eq(t.savedReports.orgId, forOrgId)) : ownOrg(user, t.savedReports.orgId);
+  const rows = await db.select({ r: t.savedReports, by: t.users.name }).from(t.savedReports).leftJoin(t.users, eq(t.users.id, t.savedReports.generatedBy)).where(scope).orderBy(desc(t.savedReports.createdAt)).limit(100);
   return { rows: rows.map(({ r, by }) => ({ ...r, by: by ?? '–', kindLabel: REPORT_KINDS[r.kind as ReportKind]?.title ?? ({ eco_rating: 'Eco rating certificate', esg_score: 'ESG score certificate' } as Record<string, string>)[r.kind] ?? r.kind })), kinds: kindsFor(user.role) };
 }
 
 export async function reportDetail(user: SessionUser, id: string) {
   ensure(user, 'reports:generate');
-  const [row] = await db.select({ r: t.savedReports, org: t.organizations.name, by: t.users.name }).from(t.savedReports).innerJoin(t.organizations, eq(t.organizations.id, t.savedReports.orgId)).leftJoin(t.users, eq(t.users.id, t.savedReports.generatedBy)).where(and(eq(t.savedReports.id, id), ownOrg(user, t.savedReports.orgId)));
+  const [row] = await db.select({ r: t.savedReports, org: t.organizations.name, by: t.users.name }).from(t.savedReports).innerJoin(t.organizations, eq(t.organizations.id, t.savedReports.orgId)).leftJoin(t.users, eq(t.users.id, t.savedReports.generatedBy)).where(eq(t.savedReports.id, id));
   if (!row) return null;
+  // Own organisation, or regulators' usual reach, or an environmental report of a client the consultancy is linked to.
+  const own = !ownOrg(user, t.savedReports.orgId) || user.orgId === row.r.orgId;
+  if (!own) {
+    if (!isEnvReportKind(row.r.kind)) return null;
+    try { await assertOrgAccess(user, row.r.orgId); } catch { return null; }
+  }
   return { ...row, intact: reportHash(row.r) === row.r.contentHash };
 }

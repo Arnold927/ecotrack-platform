@@ -17,7 +17,7 @@ export const metadata = { title: 'Overview' };
 
 export default async function Overview() {
   const u = await requireUser();
-  if (u.role === 'client_user' || u.role === 'community_user') redirect(homeFor(u.role));
+  if (u.role === 'client_user' || u.role === 'community_user' || u.role === 'env_manager' || u.role === 'consultant') redirect(homeFor(u.role));
   const first = firstName(u.name);
 
   if (u.role === 'waste_collector') {

@@ -10,7 +10,7 @@ const fs = require('fs');
 const SHOTS = process.env.SHOTS_DIR || '';
 const BASE = process.env.BASE_URL || 'http://localhost:9002', PW = process.env.DEMO_PASSWORD || 'EcoTrack#2026';
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const accounts = ['admin', 'administrator', 'fleet', 'accountant', 'clients', 'collector', 'client', 'recycler', 'municipality', 'nema', 'producer', 'pro', 'ngo', 'funder', 'resident'].map((u) => u + '@ecotrack.test');
+const accounts = ['admin', 'administrator', 'fleet', 'accountant', 'clients', 'collector', 'client', 'recycler', 'municipality', 'nema', 'producer', 'pro', 'ngo', 'funder', 'resident', 'envmanager', 'hotel', 'consultant'].map((u) => u + '@ecotrack.test');
 const sizes = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 800 } };
 const slug = (s) => s.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'root';
 (async () => {

@@ -10,8 +10,8 @@ import type { ActionState } from '@/server/action';
 
 export type QField = {
   name: string; label: string; hint?: string; span?: 2;
-  type?: 'text' | 'number' | 'date' | 'datetime' | 'email' | 'tel' | 'password' | 'select' | 'textarea' | 'hidden' | 'checkbox';
-  options?: { value: string; label: string }[]; value?: string | number; placeholder?: string; step?: string; required?: boolean; rows?: number;
+  type?: 'text' | 'number' | 'date' | 'datetime' | 'email' | 'tel' | 'password' | 'select' | 'textarea' | 'hidden' | 'checkbox' | 'file';
+  options?: { value: string; label: string }[]; value?: string | number; placeholder?: string; step?: string; required?: boolean; rows?: number; accept?: string;
 };
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
@@ -23,6 +23,7 @@ function Control({ f, ...inj }: { f: QField } & Injected) {
     case 'select': return <Select defaultValue={f.value as string | undefined} {...inj}>{!f.required && <option value="">None</option>}{f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select>;
     case 'textarea': return <Textarea rows={f.rows ?? 3} {...common} />;
     case 'number': return <Input type="text" inputMode="decimal" className="num" {...common} />;
+    case 'file': return <Input type="file" accept={f.accept} className="h-auto py-1.5" {...inj} />;
     case 'date': return <Input type="date" {...common} />;
     case 'datetime': return <Input type="datetime-local" {...common} />;
     case 'checkbox': return <input type="checkbox" value="true" defaultChecked={!!f.value} {...inj} className="size-4 accent-[hsl(var(--primary))]" />;

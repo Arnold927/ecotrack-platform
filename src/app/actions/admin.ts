@@ -1,4 +1,5 @@
 'use server';
+import { actingOrg } from '@/server/env/acting';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { formAction, UserError } from '@/server/action';
@@ -48,7 +49,7 @@ export const changePasswordAction = formAction({ schema: z.object({ current: z.s
   return { message: 'Password changed.' };
 } });
 
-export const generateReportAction = formAction({ perm: 'reports:generate', schema: reportInput, async run(i, u) { const r = await generateReport(me(u), i); revalidatePath('/reports'); return { message: 'Report generated and fingerprinted.', data: { id: r.id } }; } });
+export const generateReportAction = formAction({ perm: 'reports:generate', schema: reportInput, async run(i, u) { const a = await actingOrg(me(u)); const r = await generateReport(me(u), i, a?.orgId); revalidatePath('/reports'); return { message: 'Report generated and fingerprinted.', data: { id: r.id } }; } });
 
 export const issueRatingCertificateAction = formAction({ perm: 'ratings:issue', schema: z.object({ kind: z.enum(['eco', 'esg']), days: z.coerce.number() }), async run(i, u) { const r = await issueCertificate(me(u), issueInput.parse(i)); revalidatePath('/rating'); revalidatePath('/reports'); return { message: 'Certificate issued. It now has a public check link.', data: { id: r.id } }; } });
 

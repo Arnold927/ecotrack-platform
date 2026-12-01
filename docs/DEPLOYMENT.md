@@ -60,7 +60,7 @@ Things to know:
 
 - A **free** service sleeps after 15 minutes without traffic and takes about a minute to wake. Use a paid instance for real users. Free services have no shell, no pre-deploy command and no cron jobs; the start command above runs the migrations instead.
 - If the build stops with "JavaScript heap out of memory", the build machine for your plan is too small: move to a larger instance for the build.
-- The nightly jobs (`db:snapshot-ratings`, `db:prune-positions`) need a scheduler. A Render Cron Job is a paid service; a scheduled GitHub Actions workflow that runs the same npm scripts with `DATABASE_URL` as a secret works for free.
+- The nightly jobs (`db:snapshot-ratings`, `db:prune-positions`, `reports:run-scheduled`) need a scheduler. A Render Cron Job is a paid service; a scheduled GitHub Actions workflow that runs the same npm scripts with `DATABASE_URL` as a secret works for free.
 - Updates: push to `main` and Render redeploys. Take a Neon backup (a branch from `production`) first when a release changes the database.
 
 ## HTTPS with Caddy
@@ -124,6 +124,18 @@ The trend line on the Eco rating and ESG page is filled by one reading per organ
 ```
 
 The first time anyone opens the trend for an organisation, the past 12 weeks are rebuilt from dated records and drawn as hollow markers. To rebuild further back: `npm run db:snapshot-ratings -- --backfill-weeks 26`.
+
+## Scheduled environmental reports
+
+Reports that organisations have switched on under **Reports → Scheduled reports** are made by one daily job. It is safe to run every day: each report is made once for the period that has just ended (the last full month, or the last calendar year).
+
+```
+15 3 * * *  cd /path/to/ecotrack && docker compose exec -T app npm run reports:run-scheduled
+```
+
+On Render's free tier use a scheduled GitHub Actions workflow that runs `npm run reports:run-scheduled` with `DATABASE_URL` as a secret, as for the other nightly jobs.
+
+Evidence files are stored in the database (up to 5 MB each), so the daily database backup already includes them. Plan backup size accordingly.
 
 ## Updating
 
