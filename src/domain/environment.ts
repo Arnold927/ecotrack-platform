@@ -3,7 +3,7 @@
  * how a target is judged. Pure functions with no database, so every figure on a report can be re-derived.
  */
 
-export type Category = 'energy' | 'fuel' | 'water' | 'wastewater' | 'waste' | 'travel';
+export type Category = 'energy' | 'fuel' | 'water' | 'wastewater' | 'waste' | 'travel' | 'freight' | 'refrigerant';
 
 export type MetricDef = {
   label: string;
@@ -33,6 +33,10 @@ export const METRICS = {
   waste_organic: { label: 'Organic waste composted or digested', category: 'waste', unit: 'kg', good: 'up' },
   waste_hazardous: { label: 'Hazardous waste', category: 'waste', unit: 'kg', good: 'down', scope: 3 },
   travel_road_km: { label: 'Business travel by road', category: 'travel', unit: 'km', good: 'down', scope: 3, hint: 'Staff trips in vehicles you do not own.' },
+  travel_air_km: { label: 'Business travel by air', category: 'travel', unit: 'km', good: 'down', scope: 3, hint: 'Passenger-kilometres flown, from tickets or a travel agent report.' },
+  commute_km: { label: 'Staff commuting', category: 'travel', unit: 'km', good: 'down', scope: 3, hint: 'Passenger-kilometres, from a staff survey or an estimate.' },
+  freight_tkm: { label: 'Goods transported by others', category: 'freight', unit: 't·km', good: 'down', scope: 3, hint: 'Tonnes carried times kilometres, from carrier invoices.' },
+  refrigerant_loss: { label: 'Refrigerant topped up (leaked)', category: 'refrigerant', unit: 'kg', good: 'down', scope: 1, hint: 'Gas added to cooling equipment at a service. Each gas has its own factor, so set it before using this.' },
 } as const satisfies Record<string, MetricDef>;
 
 export type MetricKey = keyof typeof METRICS;
@@ -40,7 +44,7 @@ export const METRIC_KEYS = Object.keys(METRICS) as MetricKey[];
 export const isMetric = (k: string): k is MetricKey => k in METRICS;
 
 export const CATEGORY_LABEL: Record<Category, string> = {
-  energy: 'Electricity', fuel: 'Fuel', water: 'Water', wastewater: 'Wastewater', waste: 'Waste', travel: 'Travel',
+  energy: 'Electricity', fuel: 'Fuel', water: 'Water', wastewater: 'Wastewater', waste: 'Waste', travel: 'Travel', freight: 'Freight', refrigerant: 'Refrigerant',
 };
 
 /** Figures worked out from the entries rather than metered, which a target can also follow. */
@@ -80,7 +84,7 @@ export function monthsBetween(from: string, to: string): [string, string][] {
   return out;
 }
 
-export type Entry = { metric: string; periodStart: string; periodEnd: string; quantity: number };
+export type Entry = { metric: string; periodStart: string; periodEnd: string; quantity: number; quality?: string };
 
 /** Days two inclusive ranges share. */
 export function overlapDays(aFrom: string, aTo: string, bFrom: string, bTo: string): number {
@@ -209,3 +213,54 @@ export function targetProgress(t: Target, ratio: boolean, current: number | null
 
 /** Per-day average for a quantity metric, or the ratio for a percentage one. */
 export const perDay = (total: number, days: number) => (days > 0 ? total / days : 0);
+
+
+// ---------------------------------------------------------------- quality and alerts
+
+/** Share (0 to 100) of each metric's amount in the range that came from estimates and not from a meter or a bill. Only metrics with some estimate are listed. */
+export function estimatedShare(entries: Entry[], from: string, to: string): Record<string, number> {
+  const total: Record<string, number> = {}, est: Record<string, number> = {};
+  for (const e of entries) {
+    const q = allocate(e, from, to);
+    if (!q) continue;
+    total[e.metric] = (total[e.metric] ?? 0) + q;
+    if (e.quality === 'estimated') est[e.metric] = (est[e.metric] ?? 0) + q;
+  }
+  const out: Record<string, number> = {};
+  for (const k of Object.keys(est)) if (total[k] > 0) out[k] = Math.round((est[k] / total[k]) * 1000) / 10;
+  return out;
+}
+
+/** An amount per day this many times the usual level, or this fraction of it, is flagged for a person to look at. */
+export const UNUSUAL_HIGH = 2;
+export const UNUSUAL_LOW = 0.3;
+/** Prior entries needed before a new one can be judged against them. */
+export const UNUSUAL_MIN_HISTORY = 3;
+
+/**
+ * Compares an amount per day with the average of the entries before it for the same meter (or site and measure).
+ * With too little history, or a usual level of zero, nothing is flagged: there is nothing to judge by.
+ */
+export function unusual(priorPerDay: number[], currentPerDay: number): 'high' | 'low' | null {
+  const prior = priorPerDay.filter((v) => Number.isFinite(v)).slice(-6);
+  if (prior.length < UNUSUAL_MIN_HISTORY) return null;
+  const avg = prior.reduce((a, b) => a + b, 0) / prior.length;
+  if (!(avg > 0)) return null;
+  if (currentPerDay > avg * UNUSUAL_HIGH) return 'high';
+  if (currentPerDay < avg * UNUSUAL_LOW) return 'low';
+  return null;
+}
+
+/** A meter that reports by itself and has not been heard from for this many hours is quiet. */
+export const QUIET_AFTER_HOURS = 72;
+export function isQuiet(lastSeen: Date | null, createdAt: Date, now: Date = new Date(), hours = QUIET_AFTER_HOURS): boolean {
+  return now.getTime() - (lastSeen ?? createdAt).getTime() > hours * 3600e3;
+}
+
+/** How long before an expiry date a reminder is sent, and the stage of a dated obligation. */
+export const REMINDER_DAYS = 30;
+export function dueState(date: string | null, today: string, warnDays = REMINDER_DAYS): 'none' | 'ok' | 'soon' | 'overdue' {
+  if (!date) return 'none';
+  if (date < today) return 'overdue';
+  return daysIn(today, date) - 1 <= warnDays ? 'soon' : 'ok';
+}

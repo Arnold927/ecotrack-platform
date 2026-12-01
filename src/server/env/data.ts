@@ -11,8 +11,9 @@ import { assertOrgAccess } from './access';
 import { dateStr, footprintFor, loadEntries, todayStr } from './base';
 import {
   addDaysStr, consumptionFromRegister, coveredDays, daysIn, isMetric, isTargetMetric, kpis, METRICS, METRIC_KEYS, monthsBetween, monthLabel,
-  perDay, sumByMetric, targetProgress, targetValue, TARGET_METRICS, goalOf, type MetricKey, type Entry,
+  perDay, sumByMetric, targetProgress, targetValue, TARGET_METRICS, goalOf, unusual, isQuiet, type MetricKey, type Entry,
 } from '@/domain/environment';
+import { notify } from '../notify';
 
 export const SITE_KINDS = { factory: 'Factory or plant', office: 'Office', farm: 'Farm', hotel: 'Hotel or lodge', school: 'School or campus', hospital: 'Hospital or clinic', warehouse: 'Warehouse or depot', retail: 'Shop or mall', other: 'Other' } as const;
 const sourceFor = (user: SessionUser, orgId: string) => (user.orgId !== orgId ? 'consultant' : 'manual');
@@ -103,13 +104,13 @@ export async function listMeters(user: SessionUser, orgId: string) {
 
 // ------------------------------------------------------------------ entries
 
-const MAX_SPAN_DAYS = 400;
+export const MAX_SPAN_DAYS = 400;
 
 type MeterRow = typeof t.envMeters.$inferSelect;
 
 /** Refuse an entry that overlaps one already recorded for the same meter (or the same site and metric with no meter), which would count the days twice. */
-async function assertNoOverlap(tx: Tx | typeof db, orgId: string, siteId: string, meterId: string | null, metric: string, from: string, to: string) {
-  const where = and(eq(t.envEntries.orgId, orgId), eq(t.envEntries.metric, metric), meterId ? eq(t.envEntries.meterId, meterId) : and(eq(t.envEntries.siteId, siteId), sql`${t.envEntries.meterId} is null`), lte(t.envEntries.periodStart, to), gte(t.envEntries.periodEnd, from));
+export async function assertNoOverlap(tx: Tx | typeof db, orgId: string, siteId: string, meterId: string | null, metric: string, from: string, to: string, opts: { ignoreHandovers?: boolean } = {}) {
+  const where = and(eq(t.envEntries.orgId, orgId), eq(t.envEntries.metric, metric), meterId ? eq(t.envEntries.meterId, meterId) : and(eq(t.envEntries.siteId, siteId), sql`${t.envEntries.meterId} is null`), lte(t.envEntries.periodStart, to), gte(t.envEntries.periodEnd, from), opts.ignoreHandovers ? sql`${t.envEntries.handoverId} is null` : undefined);
   const [clash] = await tx.select({ s: t.envEntries.periodStart, e: t.envEntries.periodEnd }).from(t.envEntries).where(where).limit(1);
   if (clash) throw new UserError(`There is already an entry for ${clash.s} to ${clash.e} that overlaps these dates. Change the dates, or delete the earlier entry first.`);
 }
@@ -125,8 +126,21 @@ export const entryInput = z.object({
   reading: z.coerce.number({ message: 'Enter a number.' }).min(0, 'A reading cannot be negative.').max(1e12).optional(),
   readOn: dateStr('Choose the day it was read.').optional(),
   costKes: z.coerce.number().min(0).max(1e10).optional(),
+  /** Whether the amount was read from a meter or a bill, or is the best estimate someone could make. */
+  quality: z.enum(['measured', 'estimated']).optional(),
   note: z.string().trim().max(300).optional(),
 });
+
+/**
+ * Whether an amount per day is far from what the same meter (or site and measure) usually shows, judged against its last few entries.
+ * The entry is kept either way; the flag only asks a person to check it, and the organisation is told once.
+ */
+async function flagFor(tx: Tx, orgId: string, siteId: string, meterId: string | null, metric: string, from: string, to: string, quantity: number) {
+  const prior = await tx.select({ s: t.envEntries.periodStart, e: t.envEntries.periodEnd, q: t.envEntries.quantity }).from(t.envEntries)
+    .where(and(eq(t.envEntries.orgId, orgId), eq(t.envEntries.metric, metric), meterId ? eq(t.envEntries.meterId, meterId) : and(eq(t.envEntries.siteId, siteId), sql`${t.envEntries.meterId} is null`), lte(t.envEntries.periodEnd, from)))
+    .orderBy(desc(t.envEntries.periodEnd)).limit(6);
+  return unusual(prior.reverse().map((r) => r.q / daysIn(r.s, r.e)), quantity / daysIn(from, to));
+}
 
 /** Records one entry. For a register meter the amount is worked out from the last reading. */
 export async function recordEntry(user: SessionUser, orgId: string, raw: z.input<typeof entryInput>) {
@@ -174,10 +188,15 @@ async function insertEntry(tx: Tx, p: { orgId: string; userId: string | null; so
     if (daysIn(from, to) > MAX_SPAN_DAYS) throw new UserError('A single entry can cover at most 13 months.');
   }
   await assertNoOverlap(tx, orgId, siteId, meter?.id ?? null, metric, from, to);
-  const [e] = await tx.insert(t.envEntries).values({ orgId, siteId, meterId: meter?.id ?? null, metric, periodStart: from, periodEnd: to, quantity, reading, costKes: i.costKes ?? null, source: p.source, note: i.note ?? null, enteredBy: p.userId }).returning();
+  const flag = await flagFor(tx, orgId, siteId, meter?.id ?? null, metric, from, to, quantity);
+  const [e] = await tx.insert(t.envEntries).values({ orgId, siteId, meterId: meter?.id ?? null, metric, periodStart: from, periodEnd: to, quantity, reading, costKes: i.costKes ?? null, source: p.source, quality: p.source === 'device' ? 'measured' : i.quality ?? 'measured', flag, note: i.note ?? null, enteredBy: p.userId }).returning();
+  if (flag) {
+    const def = METRICS[metric as MetricKey];
+    await notify({ orgId, title: `${def.label} looks ${flag === 'high' ? 'much higher' : 'much lower'} than usual${meter ? ` on ${meter.code}` : ''}`, body: `${quantity} ${def.unit} for ${from} to ${to}. Check the reading or the bill. If it is right, nothing more is needed.`, href: '/environment/data', kind: 'environment' }, tx);
+  }
   if (meter && meter.mode === 'register') await tx.update(t.envMeters).set({ lastReading: reading, lastReadingOn: to, lastSeenAt: p.source === 'device' ? new Date() : meter.lastSeenAt }).where(eq(t.envMeters.id, meter.id));
   else if (meter && p.source === 'device') await tx.update(t.envMeters).set({ lastSeenAt: new Date() }).where(eq(t.envMeters.id, meter.id));
-  await audit({ orgId, userId: p.userId, action: 'env.entry', entity: 'env_entry', entityId: e.id, detail: { metric, from, to, quantity, source: p.source } }, tx);
+  await audit({ orgId, userId: p.userId, action: 'env.entry', entity: 'env_entry', entityId: e.id, detail: { metric, from, to, quantity, source: p.source, quality: e.quality, flag } }, tx);
   return { started: false as const, entry: e };
 }
 
@@ -187,6 +206,7 @@ export async function deleteEntry(user: SessionUser, orgId: string, id: string) 
   await db.transaction(async (tx) => {
     const [e] = await tx.select().from(t.envEntries).where(and(eq(t.envEntries.id, id), eq(t.envEntries.orgId, orgId))).for('update');
     if (!e) throw new UserError('Entry not found.');
+    if (e.handoverId) throw new UserError('This entry comes from a waste handover. Delete the handover instead, on the Waste handovers page.');
     if (e.meterId) {
       const [m] = await tx.select().from(t.envMeters).where(eq(t.envMeters.id, e.meterId)).for('update');
       if (m && m.mode === 'register') {
@@ -198,6 +218,15 @@ export async function deleteEntry(user: SessionUser, orgId: string, id: string) 
     await tx.delete(t.envEntries).where(eq(t.envEntries.id, id));
     await audit({ orgId, userId: user.id, action: 'env.entry_deleted', entity: 'env_entry', entityId: id, detail: { metric: e.metric, from: e.periodStart, to: e.periodEnd, quantity: e.quantity } }, tx);
   });
+}
+
+/** Someone has looked at an entry that was flagged as unusual and found it right (or corrected it elsewhere). */
+export async function clearFlag(user: SessionUser, orgId: string, id: string) {
+  ensure(user, 'env:write');
+  await assertOrgAccess(user, orgId);
+  const [e] = await db.update(t.envEntries).set({ flag: null }).where(and(eq(t.envEntries.id, id), eq(t.envEntries.orgId, orgId))).returning({ metric: t.envEntries.metric });
+  if (!e) throw new UserError('Entry not found.');
+  await audit({ orgId, userId: user.id, action: 'env.entry_checked', entity: 'env_entry', entityId: id, detail: { metric: e.metric } });
 }
 
 export async function listEntries(user: SessionUser, orgId: string, opts: { siteId?: string; metric?: string; from?: string; to?: string; limit?: number } = {}) {
@@ -274,8 +303,12 @@ export async function environmentOverview(user: SessionUser, orgId: string, site
   for (const e of await db.select({ m: t.envEntries.meterId, d: sql<string>`max(${t.envEntries.periodEnd})` }).from(t.envEntries).where(and(eq(t.envEntries.orgId, orgId))).groupBy(t.envEntries.meterId)) if (e.m) lastEntry.set(e.m, e.d);
   const stale = meters.filter((m) => !siteId || m.siteId === siteId).map((m) => ({ id: m.id, code: m.code, name: m.name, last: lastEntry.get(m.id) ?? null }))
     .filter((m) => !m.last || daysIn(m.last, today) > 45);
+  // A meter that reports by itself and has gone quiet is a different problem from a bill that has not been entered yet.
+  const quiet = meters.filter((m) => m.apiKeyHash && (!siteId || m.siteId === siteId) && isQuiet(m.lastSeenAt, m.createdAt)).map((m) => ({ id: m.id, code: m.code, name: m.name, lastSeenAt: m.lastSeenAt }));
+  const flagged = await db.select({ id: t.envEntries.id, metric: t.envEntries.metric, flag: t.envEntries.flag, from: t.envEntries.periodStart, to: t.envEntries.periodEnd, quantity: t.envEntries.quantity, site: t.envSites.name })
+    .from(t.envEntries).innerJoin(t.envSites, eq(t.envSites.id, t.envEntries.siteId)).where(and(eq(t.envEntries.orgId, orgId), sql`${t.envEntries.flag} is not null`, gte(t.envEntries.periodEnd, from), siteId ? eq(t.envEntries.siteId, siteId) : undefined)).orderBy(desc(t.envEntries.periodEnd)).limit(10);
   return {
-    org, sites, from, to: today, months, monthlyCo2, last12, kpis: kpis(last12), footprint: fp.footprint, latest, prev, change, stale, hasData: entries.length > 0,
+    org, sites, from, to: today, months, monthlyCo2, last12, kpis: kpis(last12), footprint: fp.footprint, latest, prev, change, stale, quiet, flagged, hasData: entries.length > 0,
   };
 }
 

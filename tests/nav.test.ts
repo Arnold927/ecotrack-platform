@@ -61,4 +61,16 @@ describe('who can open what', () => {
     expect(canOpen('community_user', null, '/account')).toBe(true);
     expect(canOpen('platform_admin', null, '/admin/requests')).toBe(true);
   });
+  it('keeps a verifier read-only, a consultancy out of the verifier queue, and the register pages with the organisation', () => {
+    expect(canOpen('verifier', 'verifier', '/verification')).toBe(true);
+    expect(canOpen('verifier', 'verifier', '/verification/abc')).toBe(true);
+    expect(canOpen('verifier', 'verifier', '/environment/access')).toBe(false);
+    expect(canOpen('verifier', 'verifier', '/consultancy/branding')).toBe(false);
+    expect(canOpen('consultant', 'consultant', '/verification')).toBe(false);
+    expect(canOpen('consultant', 'consultant', '/consultancy/branding')).toBe(true);
+    expect(canOpen('env_manager', 'business', '/consultancy/branding')).toBe(false);
+    expect(canOpen('env_manager', 'business', '/ems/legal')).toBe(true);
+    expect(canOpen('env_manager', 'business', '/environment/access')).toBe(true);
+    expect(canOpen('collector' as never, 'operator', '/ems/legal')).toBe(false);
+  });
 });

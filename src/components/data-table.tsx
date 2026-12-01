@@ -159,7 +159,7 @@ function Grid({ columns, rows, sort, sortable, onSort, rowHref, dense, totals, b
 }) {
   const router = useRouter();
   return (
-    <div aria-busy={busy} className={cn('overflow-x-auto rounded-md border border-line bg-surface scroll-thin transition-opacity', busy && 'opacity-60')}>
+    <div aria-busy={busy} className={cn('sm:overflow-x-auto rounded-md border border-line bg-surface scroll-thin transition-opacity', busy && 'opacity-60')}>
       <table role="table" className="w-full border-collapse text-sm max-sm:block">
         <thead role="rowgroup" className="max-sm:hidden">
           <tr role="row" className="border-b border-line-strong bg-sunken/60 text-left">

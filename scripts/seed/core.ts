@@ -20,6 +20,7 @@ const ORGS: OrgSeed[] = [
   { key: 'impact', type: 'funder', name: 'Lake and Ocean Impact Fund', address: 'Mombasa' },
   { key: 'dairy', type: 'business', name: 'Rift Valley Dairies Ltd', county: 'Nakuru', address: 'Naivasha, Nakuru County' },
   { key: 'hotel', type: 'business', name: 'Lakeview Lodge Ltd', county: 'Nakuru', address: 'Naivasha, Nakuru County' },
+  { key: 'assure', type: 'verifier', name: 'Kenya Assurance Partners Ltd', county: 'Nairobi', address: 'Upper Hill, Nairobi' },
   { key: 'greenaudit', type: 'consultant', name: 'GreenAudit Kenya Ltd', county: 'Nairobi', address: 'Westlands, Nairobi' },
 ];
 
@@ -50,6 +51,7 @@ const USERS: UserSeed[] = [
   { email: 'envmanager@ecotrack.test', name: 'Joyce Wambui', role: 'env_manager', org: 'dairy', phone: '+254777000001' },
   { email: 'hotel@ecotrack.test', name: 'Ahmed Salim', role: 'env_manager', org: 'hotel', phone: '+254777000002' },
   { email: 'consultant@ecotrack.test', name: 'Dennis Otieno', role: 'consultant', org: 'greenaudit', phone: '+254777000003' },
+  { email: 'verifier@ecotrack.test', name: 'Lilian Achola', role: 'verifier', org: 'assure', phone: '+254777000004' },
   { email: 'resident@ecotrack.test', name: 'Wanjiru Kamau', role: 'community_user', org: null, phone: '+254766000001' },
 ];
 

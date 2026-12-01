@@ -57,6 +57,7 @@ For a real deployment, set `DEMO_LOGINS=0` (or remove it) so the login page stop
 |---|---|
 | `npm run dev` / `build` / `start` | Develop, build, serve on port 9002 |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm run env:alerts` | Sends each organisation its environmental alerts (expiring permits, overdue actions, quiet meters, unconfirmed handovers) once. Run it daily |
 | `npm run reports:run-scheduled` | Makes the scheduled environmental reports that are due. Run it daily |
 | `npm test` | Vitest. Rebuilds and seeds a separate `ecotrack_test` database first |
 | `npm run db:migrate` / `db:seed` / `db:reset` | Apply migrations, load demo data, wipe and re-migrate |
@@ -133,7 +134,7 @@ Not tested: a real tracker or vendor platform, a phone's real GPS on the road, m
 
 ## Environment, carbon, management system and biodiversity
 
-Business and consultancy accounts get **Environment** (electricity, fuel, water, wastewater and waste by site and month; meters and readings; targets; evidence files), **Carbon footprint** (scopes 1 to 3, partial for scope 3), an **ISO 14001-structured management system** (aspects, objectives, audits, findings), **Biodiversity** (habitats, species, restoration with survival checks), four report types with monthly or yearly scheduling, and a **Consultancy** area where one firm works on several clients that have linked to it with their consent. The built-in emission factors are indicative and the Kenya grid value is a placeholder: confirm them before issuing any figure. How each part works, and what is not built or tested, is in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
+Business and consultancy accounts get **Environment** (electricity, fuel, water, wastewater and waste by site and month; meters and readings; targets; evidence files), **Carbon footprint** (scopes 1 to 3, partial for scope 3), an **ISO 14001-structured management system** (aspects, objectives, audits, findings), **Biodiversity** (habitats, species, restoration with survival checks), four report types with monthly or yearly scheduling, a **Consultancy** area where one firm works on several clients that have linked to it with their consent (with its own name and logo on the client PDFs), tracing of a business's own waste to the collector or recycler that weighed it, bulk import of past bills, a legal-requirements and permit register with expiry reminders, risks, documents, training and drills, corrective actions, and a **prepared → approved → verified** sign-off by an independent verifier with read-only access. The built-in emission factors are indicative and the Kenya grid value is a placeholder: confirm them before issuing any figure. How each part works, and what is not built or tested, is in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 
 ## Two-step sign-in, help and training
 

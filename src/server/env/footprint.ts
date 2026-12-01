@@ -9,7 +9,6 @@ import { ensure } from '../auth/guard';
 import { assertOrgAccess } from './access';
 import { dateStr, footprintFor, loadFactors, todayStr } from './base';
 import { addDaysStr, coveredDays, daysIn, isMetric, METRICS, monthLabel, monthsBetween, type MetricKey } from '@/domain/environment';
-import { DEFAULT_FACTORS } from '@/domain/footprint';
 
 /** The footprint for a period, with the period before it for comparison, the months within it, and the factors used. */
 export async function footprintReport(user: SessionUser, orgId: string, from: string, to: string, siteId?: string | null) {
@@ -38,7 +37,7 @@ export async function footprintReport(user: SessionUser, orgId: string, from: st
 
 export const factorInput = z.object({
   metric: z.string().refine((m) => isMetric(m) && 'scope' in METRICS[m as MetricKey] || m === 'electricity_solar', 'Choose an activity.'),
-  kgCo2ePerUnit: z.coerce.number({ message: 'Enter a number.' }).min(0, 'The factor cannot be negative.').max(1000),
+  kgCo2ePerUnit: z.coerce.number({ message: 'Enter a number.' }).min(0, 'The factor cannot be negative.').max(100000, 'That factor is too large. Check the unit: it is kg of CO2e per one unit of the activity.'),
   source: z.string().trim().min(3, 'Say where this factor comes from.').max(160),
 });
 
@@ -56,7 +55,7 @@ export async function setFactor(user: SessionUser, orgId: string, raw: z.input<t
 export async function resetFactor(user: SessionUser, orgId: string, metric: string) {
   ensure(user, 'env:write');
   await assertOrgAccess(user, orgId);
-  if (!DEFAULT_FACTORS.some((f) => f.metric === metric)) throw new UserError('Unknown activity.');
+  if (!isMetric(metric) || !('scope' in METRICS[metric as MetricKey])) throw new UserError('Unknown activity.');
   await db.delete(t.footprintFactors).where(and(eq(t.footprintFactors.orgId, orgId), eq(t.footprintFactors.metric, metric)));
   await audit({ orgId, userId: user.id, action: 'footprint.factor_reset', entity: 'footprint_factor', entityId: metric, detail: { metric } });
 }

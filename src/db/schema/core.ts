@@ -1,11 +1,11 @@
 import { pgTable, pgEnum, text, boolean, integer, jsonb, bigserial, uuid, doublePrecision, index, uniqueIndex, primaryKey } from 'drizzle-orm/pg-core';
 import { id, createdAt, updatedAt, tstz } from './_helpers';
 
-export const orgType = pgEnum('org_type', ['operator', 'recycler', 'municipality', 'regulator', 'producer', 'pro', 'ngo', 'cbo', 'funder', 'business', 'consultant']);
+export const orgType = pgEnum('org_type', ['operator', 'recycler', 'municipality', 'regulator', 'producer', 'pro', 'ngo', 'cbo', 'funder', 'business', 'consultant', 'verifier']);
 export const userRole = pgEnum('user_role', [
   'administrator', 'fleet_manager', 'accountant', 'client_manager', 'waste_recycler', 'waste_collector',
   'municipality', 'nema_officer', 'producer', 'ngo_partner', 'funder', 'client_user', 'community_user', 'platform_admin',
-  'env_manager', 'consultant',
+  'env_manager', 'consultant', 'verifier',
 ]);
 export const accountStatus = pgEnum('account_status', ['active', 'pending', 'suspended']);
 

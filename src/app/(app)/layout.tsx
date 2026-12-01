@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const rows = await db.select().from(t.notifications)
     .where(or(eq(t.notifications.userId, user.id), user.orgId ? and(isNull(t.notifications.userId), eq(t.notifications.orgId, user.orgId)) : undefined))
     .orderBy(desc(t.notifications.createdAt)).limit(15);
-  const acting = user.role === 'consultant' || user.role === 'platform_admin' ? await actingOrg(user) : null;
+  const acting = user.role === 'consultant' || user.role === 'verifier' || user.role === 'platform_admin' ? await actingOrg(user) : null;
   return (
     <div className="flex min-h-dvh">
       <Sidebar role={user.role} orgType={user.orgType} />
@@ -33,7 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         />
         {acting?.forOther && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-primary-soft px-4 py-2 text-sm sm:px-6 lg:px-8">
-            <span>You are working in the records of <strong>{acting.name}</strong>. What you enter is saved under your name.</span>
+            <span>You are working in the records of <strong>{acting.name}</strong>. {user.role === 'verifier' ? 'You can read these records and sign off reports, not change them.' : 'What you enter is saved under your name.'}</span>
             <ActionButton action={closeClientAction} values={{ _: '1' }} variant="secondary" pending="Switching">Switch client</ActionButton>
           </div>
         )}

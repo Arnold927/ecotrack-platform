@@ -1,7 +1,7 @@
 export const ROLES = [
   'administrator', 'fleet_manager', 'accountant', 'client_manager', 'waste_recycler', 'waste_collector',
   'municipality', 'nema_officer', 'producer', 'ngo_partner', 'funder', 'client_user', 'community_user', 'platform_admin',
-  'env_manager', 'consultant',
+  'env_manager', 'consultant', 'verifier',
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -22,14 +22,15 @@ export const ROLE_LABEL: Record<Role, string> = {
   platform_admin: 'Platform admin',
   env_manager: 'Environmental manager',
   consultant: 'Environmental consultant',
+  verifier: 'Independent verifier',
 };
 
-export const ORG_TYPES = ['operator', 'recycler', 'municipality', 'regulator', 'producer', 'pro', 'ngo', 'cbo', 'funder', 'business', 'consultant'] as const;
+export const ORG_TYPES = ['operator', 'recycler', 'municipality', 'regulator', 'producer', 'pro', 'ngo', 'cbo', 'funder', 'business', 'consultant', 'verifier'] as const;
 export type OrgType = (typeof ORG_TYPES)[number];
 
 const ALL = [...ROLES] as Role[];
 /** Roles that only work with environmental records, never with a waste operation's own books, fleet or people. */
-const ENV_ONLY: Role[] = ['env_manager', 'consultant'];
+const ENV_ONLY: Role[] = ['env_manager', 'consultant', 'verifier'];
 const OPS_ADMIN: Role[] = ['administrator', 'platform_admin'];
 
 /** Permission → roles allowed. Modules are listed in nav.ts; these govern server-side writes and reads. */
@@ -88,15 +89,22 @@ export const PERMISSIONS = {
   'analytics:read': ['administrator', 'fleet_manager', 'municipality', 'nema_officer', 'funder', 'waste_recycler', 'platform_admin'],
   'citizen:report': ['community_user', 'client_user', 'administrator', 'client_manager', 'municipality', 'platform_admin'],
   'citizen:triage': ['municipality', 'platform_admin'],
-  'users:manage': [...OPS_ADMIN, 'env_manager', 'consultant'],
+  'users:manage': [...OPS_ADMIN, 'env_manager', 'consultant', 'verifier'],
   'settings:manage': OPS_ADMIN,
   'integrations:manage': OPS_ADMIN,
   'import:run': OPS_ADMIN,
-  'audit:read': ['administrator', 'nema_officer', 'municipality', 'env_manager', 'consultant', 'platform_admin'],
+  'audit:read': ['administrator', 'nema_officer', 'municipality', 'env_manager', 'consultant', 'verifier', 'platform_admin'],
   // environment, carbon, biodiversity and the management system: for any organisation that measures its own footprint, and for consultants working on a client's behalf
-  'env:read': ['administrator', 'env_manager', 'consultant', 'platform_admin'],
+  'env:read': ['administrator', 'env_manager', 'consultant', 'verifier', 'platform_admin'],
   'env:write': ['administrator', 'env_manager', 'consultant', 'platform_admin'],
   'consultancy:manage': ['consultant', 'platform_admin'],
+  /** Open a linked client's records: a consultancy to work in them, a verifier to read them. */
+  'clients:open': ['consultant', 'verifier', 'platform_admin'],
+  /** The organisation approves its own report before an outside verifier is asked to check it. */
+  'signoff:approve': ['administrator', 'env_manager', 'platform_admin'],
+  'signoff:verify': ['verifier', 'platform_admin'],
+  /** Confirm or correct the weight of waste a business says it handed over. */
+  'handovers:confirm': ['administrator', 'waste_recycler', 'platform_admin'],
   'consultancy:share': ['administrator', 'env_manager', 'platform_admin'],
   'portal:client': ['client_user'],
   'platform:manage': ['platform_admin'],
@@ -124,4 +132,5 @@ export const ASSIGNABLE_ROLES: Record<OrgType, Role[]> = {
   funder: ['funder'],
   business: ['env_manager'],
   consultant: ['consultant'],
+  verifier: ['verifier'],
 };

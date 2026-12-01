@@ -5,6 +5,7 @@ import { checkManifest } from '@/domain/manifest';
 import { manifestRibbon, collectionRibbon } from './chain/view';
 import { sha256, stableStringify } from './crypto';
 import { LICENSE_TYPES } from '@/domain/regulation';
+import { assuranceOf } from '@/domain/assurance';
 
 export type VerifyResult =
   | { kind: 'manifest'; data: Awaited<ReturnType<typeof loadManifest>> }
@@ -85,7 +86,11 @@ export const reportHash = (r: { kind: string; title: string; params: unknown; su
 async function loadReport(token: string) {
   const [row] = await db.select({ r: t.savedReports, org: t.organizations.name }).from(t.savedReports).innerJoin(t.organizations, eq(t.organizations.id, t.savedReports.orgId)).where(eq(t.savedReports.verifyToken, token)).limit(1);
   if (!row) return null;
-  return { title: row.r.title, kind: row.r.kind, org: row.org, createdAt: row.r.createdAt, summary: row.r.summary as Record<string, unknown>, intact: reportHash(row.r) === row.r.contentHash, hash: row.r.contentHash };
+  const ev = await db.select().from(t.reportSignoffs).where(eq(t.reportSignoffs.reportId, row.r.id)).orderBy(asc(t.reportSignoffs.createdAt));
+  const state = assuranceOf(ev);
+  const who = (stage: string, decision: string) => { const e = ev.find((x) => x.stage === stage && x.decision === decision); return e ? { by: e.signerName, org: e.signerOrg, at: e.createdAt } : null; };
+  // The reasons a verifier gives stay with the organisation; the public page shows only who signed and when.
+  return { title: row.r.title, kind: row.r.kind, org: row.org, createdAt: row.r.createdAt, summary: row.r.summary as Record<string, unknown>, intact: reportHash(row.r) === row.r.contentHash, hash: row.r.contentHash, assurance: { state, approved: who('approved', 'signed'), verified: state === 'verified' ? who('verified', 'signed') : null, returned: state === 'returned' ? who('verified', 'rejected') : null } };
 }
 
 async function loadInvoice(token: string) {

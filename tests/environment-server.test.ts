@@ -10,6 +10,7 @@ import { attachEvidence, listEvidence, loadEvidence } from '@/server/env/evidenc
 import { footprintReport, setFactor } from '@/server/env/footprint';
 import { addCheck, addActivity, addHabitat, biodiversityOverview } from '@/server/env/bio';
 import { addFinding, closeFinding, createAspect, createAudit, emsOverview } from '@/server/env/ems';
+import { createAction, setActionStatus } from '@/server/env/register';
 import { lastFullPeriod, runScheduledReports, setSchedule } from '@/server/env/reports';
 import { generateReport, reportDetail, reportsOverview, saveEnvReport } from '@/server/reports';
 import { DEMO_METER_KEY } from '../scripts/seed/environment';
@@ -206,6 +207,14 @@ describe('management system and biodiversity', () => {
     ems = await emsOverview(manager, orgId);
     expect(ems.open).toHaveLength(1); expect(ems.overdue).toBe(1);
     await expect(closeFinding(manager, orgId, { id: f.id, closeNote: '' })).rejects.toThrow();
+    // A nonconformity cannot be closed on a note alone: it needs a corrective action, finished, and checked to have worked.
+    await expect(closeFinding(manager, orgId, { id: f.id, closeNote: 'Register updated and approved' })).rejects.toThrow(/needs at least one corrective action/);
+    const act = await createAction(manager, orgId, { findingId: f.id, description: 'Update the register and approve it', dueOn: day(5) });
+    await expect(closeFinding(manager, orgId, { id: f.id, closeNote: 'Register updated and approved' })).rejects.toThrow(/not finished/);
+    await setActionStatus(manager, orgId, { id: act.id, status: 'done' });
+    await expect(closeFinding(manager, orgId, { id: f.id, closeNote: 'Register updated and approved' })).rejects.toThrow(/nobody has checked/);
+    await expect(setActionStatus(manager, orgId, { id: act.id, status: 'verified', effectiveness: '' })).rejects.toThrow(/how you checked/);
+    await setActionStatus(manager, orgId, { id: act.id, status: 'verified', effectiveness: 'Register reviewed by the auditor' });
     await closeFinding(manager, orgId, { id: f.id, closeNote: 'Register updated and approved' });
     expect((await emsOverview(manager, orgId)).open).toHaveLength(0);
 

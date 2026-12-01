@@ -94,6 +94,15 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
           : <Banner tone="danger" title="This record does not match its fingerprint" text="Its contents were changed after it was issued." />}
         <Panel className="mt-6"><KeyValue cols={3} items={Object.entries(d.summary).map(([k, v]) => ({ label: k, value: typeof v === 'number' ? fmtDec(v, Number.isInteger(v) ? 0 : 1) : String(v) }))} />
           <div className="perforation my-5" /><p className="num break-all text-xs text-muted">Fingerprint {d.hash}</p></Panel>
+        {d.assurance.state !== 'prepared' && (
+          <Panel className="mt-6 text-sm">
+            <h2 className="text-lg">Review</h2>
+            <ul className="mt-2 grid gap-1.5">
+              {d.assurance.approved && <li>Approved by {d.assurance.approved.by}{d.assurance.approved.org ? `, ${d.assurance.approved.org}` : ''}, {fmtDateTime(d.assurance.approved.at)}.</li>}
+              {d.assurance.verified && <li className="font-medium text-ok">Verified independently by {d.assurance.verified.by}{d.assurance.verified.org ? `, ${d.assurance.verified.org}` : ''}, {fmtDateTime(d.assurance.verified.at)}.</li>}
+              {d.assurance.returned && <li className="font-medium text-danger">Returned by the verifier{d.assurance.returned.org ? `, ${d.assurance.returned.org}` : ''}, {fmtDateTime(d.assurance.returned.at)}. Do not rely on these figures; ask the organisation for a corrected report.</li>}
+            </ul>
+          </Panel>)}
       </>
     );
   }

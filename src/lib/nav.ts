@@ -3,7 +3,7 @@ import {
   Stamp, ShieldCheck, Gavel, Mountain, Landmark, Megaphone, Recycle, Coins, HandCoins, Users2, Handshake, Globe2, Gift,
   Users, Receipt, BookOpen, UserCog, Banknote, Boxes, LifeBuoy, Mail, Store, LineChart, FileText, Settings, Plug, Upload, ScrollText,
   ClipboardCheck, Leaf, Award, Home, Camera, BadgeCheck, FileBarChart, CalendarClock, Wallet, Clock, ListChecks, Inbox, MapPinned, Activity, Warehouse,
-  Droplets, Gauge, Target, Footprints, Sprout, ShieldAlert, Paperclip, Briefcase, KeyRound,
+  Droplets, Gauge, Target, Footprints, Sprout, ShieldAlert, Paperclip, Briefcase, KeyRound, TriangleAlert, FolderOpen, GraduationCap, Palette, PackageCheck, SearchCheck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { can, type OrgType, type Permission, type Role } from '@/server/rbac';
@@ -13,7 +13,7 @@ export type NavGroup = { label: string; items: NavItem[] };
 
 /** Organisation types that existed before the environment modules. The old Overview page is theirs; the new ones start at Environment. */
 const OLD_ORGS: OrgType[] = ['operator', 'recycler', 'municipality', 'regulator', 'producer', 'pro', 'ngo', 'cbo', 'funder'];
-const ENV_ORGS: OrgType[] = ['operator', 'recycler', 'business', 'consultant'];
+const ENV_ORGS: OrgType[] = ['operator', 'recycler', 'business', 'consultant', 'verifier'];
 
 export const NAV: NavGroup[] = [
   { label: 'Overview', items: [{ href: '/overview', label: 'Overview', icon: LayoutDashboard, orgs: OLD_ORGS }, { href: '/hr/me', label: 'My time and pay', icon: Clock, perm: 'self:hr', orgs: ['operator', 'recycler'] }] },
@@ -21,6 +21,13 @@ export const NAV: NavGroup[] = [
     label: 'Consultancy',
     items: [
       { href: '/consultancy', label: 'Clients', icon: Briefcase, perm: 'consultancy:manage', orgs: ['consultant'] },
+      { href: '/consultancy/branding', label: 'Report branding', icon: Palette, perm: 'consultancy:manage', orgs: ['consultant'] },
+    ],
+  },
+  {
+    label: 'Verification',
+    items: [
+      { href: '/verification', label: 'Reports to verify', icon: SearchCheck, perm: 'signoff:verify', orgs: ['verifier'] },
     ],
   },
   {
@@ -31,9 +38,19 @@ export const NAV: NavGroup[] = [
       { href: '/environment/targets', label: 'Targets', icon: Target, perm: 'env:read', orgs: ENV_ORGS },
       { href: '/footprint', label: 'Carbon footprint', icon: Footprints, perm: 'env:read', orgs: ENV_ORGS },
       { href: '/biodiversity', label: 'Biodiversity', icon: Sprout, perm: 'env:read', orgs: ENV_ORGS },
-      { href: '/ems', label: 'Management system', icon: ShieldAlert, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/environment/handovers', label: 'Waste handovers', icon: PackageCheck, perm: 'env:read', orgs: ['business', 'operator', 'recycler', 'consultant', 'verifier'] },
       { href: '/environment/evidence', label: 'Evidence files', icon: Paperclip, perm: 'env:read', orgs: ENV_ORGS },
       { href: '/environment/access', label: 'Consultant access', icon: KeyRound, perm: 'consultancy:share', orgs: ['operator', 'recycler', 'business'] },
+    ],
+  },
+  {
+    label: 'Management system',
+    items: [
+      { href: '/ems', label: 'Aspects, audits, objectives', icon: ShieldAlert, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/ems/legal', label: 'Legal requirements', icon: Gavel, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/ems/risks', label: 'Risks and opportunities', icon: TriangleAlert, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/ems/documents', label: 'Documents', icon: FolderOpen, perm: 'env:read', orgs: ENV_ORGS },
+      { href: '/ems/readiness', label: 'Training and drills', icon: GraduationCap, perm: 'env:read', orgs: ENV_ORGS },
     ],
   },
   {
@@ -44,6 +61,7 @@ export const NAV: NavGroup[] = [
       { href: '/manifests', label: 'Manifests', icon: ClipboardList, perm: 'manifests:read', orgs: ['operator', 'recycler', 'municipality', 'regulator', 'funder'] },
       { href: '/receiving', label: 'Receiving', icon: Scale, perm: 'manifests:receive', orgs: ['recycler', 'municipality'] },
       { href: '/processing', label: 'Processing', icon: Factory, perm: 'processing:read', orgs: ['recycler', 'municipality', 'regulator', 'funder', 'producer', 'pro'] },
+      { href: '/handovers', label: 'Handovers to confirm', icon: Scale, perm: 'handovers:confirm', orgs: ['operator', 'recycler'] },
       { href: '/facilities', label: 'Facilities', icon: Building2, perm: 'facilities:read' },
     ],
   },
@@ -189,4 +207,4 @@ export function navFor(role: Role, orgType: OrgType | null = null): NavGroup[] {
   })).filter((g) => g.items.length);
 }
 
-export const homeFor = (role: Role) => (role === 'client_user' ? '/portal' : role === 'community_user' ? '/community' : role === 'consultant' ? '/consultancy' : role === 'env_manager' ? '/environment' : '/overview');
+export const homeFor = (role: Role) => (role === 'client_user' ? '/portal' : role === 'community_user' ? '/community' : role === 'consultant' ? '/consultancy' : role === 'verifier' ? '/verification' : role === 'env_manager' ? '/environment' : '/overview');

@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, t } from '@/db';
 import { audit } from '../audit';
@@ -24,7 +24,7 @@ type Key<T> = [keyof T & string, ...(keyof T & string)[]];
 const keys = <T extends object>(o: T) => Object.keys(o) as Key<T>;
 const opt = (n: number) => z.string().trim().max(n).optional();
 
-export const habitatInput = z.object({ siteId: z.string().uuid(), name: z.string().trim().min(2, 'Name the area.').max(80), type: z.enum(keys(HABITAT_TYPES)), areaHa: z.coerce.number().min(0).max(1e6).optional(), condition: z.enum(keys(CONDITIONS)).default('fair'), note: opt(300) });
+export const habitatInput = z.object({ siteId: z.string().uuid(), name: z.string().trim().min(2, 'Name the area.').max(80), type: z.enum(keys(HABITAT_TYPES)), areaHa: z.coerce.number().min(0).max(1e6).optional(), condition: z.enum(keys(CONDITIONS)).default('fair'), lat: z.coerce.number().min(-90).max(90).optional(), lon: z.coerce.number().min(-180).max(180).optional(), note: opt(300) });
 export const observationInput = z.object({
   siteId: z.string().uuid(), habitatId: z.string().uuid().optional(), observedOn: dateStr('Choose the date.'), taxon: z.enum(keys(TAXA)),
   commonName: z.string().trim().min(2, 'Enter the common name.').max(80), scientificName: opt(100), count: z.coerce.number().int().min(1, 'Enter how many.').max(1_000_000).default(1),
@@ -46,7 +46,8 @@ async function siteOk(orgId: string, siteId: string, habitatId?: string) {
 export async function addHabitat(user: SessionUser, orgId: string, raw: z.input<typeof habitatInput>) {
   ensure(user, 'env:write'); await assertOrgAccess(user, orgId);
   const i = habitatInput.parse(raw); await siteOk(orgId, i.siteId);
-  const [r] = await db.insert(t.bioHabitats).values({ orgId, ...i, areaHa: i.areaHa ?? null, note: i.note ?? null }).returning();
+  if ((i.lat == null) !== (i.lon == null)) throw new UserError('Give both the latitude and the longitude, or neither.');
+  const [r] = await db.insert(t.bioHabitats).values({ orgId, ...i, areaHa: i.areaHa ?? null, lat: i.lat ?? null, lon: i.lon ?? null, note: i.note ?? null }).returning();
   await audit({ orgId, userId: user.id, action: 'bio.habitat_added', entity: 'bio_habitat', entityId: r.id, detail: { name: r.name, type: r.type } });
   return r;
 }
@@ -112,14 +113,17 @@ export async function biodiversityOverview(user: SessionUser, orgId: string, fro
   const planted = planting.reduce((s, r) => s + r.a.quantity, 0);
   const alive = planting.reduce((s, r) => s + (latestCheck.get(r.a.id)?.alive ?? 0), 0);
   const checkedPlanted = planting.filter((r) => latestCheck.has(r.a.id)).reduce((s, r) => s + r.a.quantity, 0);
+  const ids = [...o.map((r) => r.id), ...acts.map((r) => r.a.id), ...habitats.map((h) => h.id)];
+  const fileRows = ids.length ? await db.select({ entityId: t.evidenceFiles.entityId, n: sql<number>`count(*)::int` }).from(t.evidenceFiles).where(and(eq(t.evidenceFiles.orgId, orgId), inArray(t.evidenceFiles.entityId, ids))).groupBy(t.evidenceFiles.entityId) : [];
+  const files = new Map(fileRows.map((f) => [f.entityId, f.n]));
   const area = (kinds: string[]) => inPeriod.filter((r) => kinds.includes(r.a.kind)).reduce((s, r) => s + r.a.quantity, 0);
   return {
-    org, sites, habitats: habitats.map((h) => ({ ...h, site: sites.find((s) => s.id === h.siteId)?.name ?? '' })),
-    observations: obs.map((r) => ({ ...r.o, site: r.site })),
+    org, sites, habitats: habitats.map((h) => ({ ...h, site: sites.find((s) => s.id === h.siteId)?.name ?? '', files: files.get(h.id) ?? 0 })),
+    observations: obs.map((r) => ({ ...r.o, site: r.site, files: files.get(r.o.id) ?? 0 })),
     species: [...species.values()].sort((a, b) => b.count - a.count),
     richness: species.size, threatened: [...species.values()].filter((s) => THREATENED.includes(s.iucn)), byTaxon, records: o.length, individuals: o.reduce((s, r) => s + r.count, 0),
     habitatHa: habitats.reduce((s, h) => s + (h.areaHa ?? 0), 0), habitatPoor: habitats.filter((h) => h.condition === 'poor').length,
-    activities: acts.map((r) => ({ ...r.a, site: r.site, latest: latestCheck.get(r.a.id) ?? null, survival: r.a.kind === 'tree_planting' && latestCheck.get(r.a.id) && r.a.quantity ? latestCheck.get(r.a.id)!.alive / r.a.quantity : null })),
+    activities: acts.map((r) => ({ ...r.a, site: r.site, files: files.get(r.a.id) ?? 0, latest: latestCheck.get(r.a.id) ?? null, survival: r.a.kind === 'tree_planting' && latestCheck.get(r.a.id) && r.a.quantity ? latestCheck.get(r.a.id)!.alive / r.a.quantity : null })),
     restoration: { treesPlanted: inPeriod.filter((r) => r.a.kind === 'tree_planting').reduce((s, r) => s + r.a.quantity, 0), plantedAllTime: planted, survival: checkedPlanted > 0 ? alive / checkedPlanted : null, checkedShare: planted > 0 ? checkedPlanted / planted : null, hectaresRestored: area(['habitat_restoration', 'wetland_rehab']), hectaresCleared: area(['invasive_removal']), activities: inPeriod.length, costKes: inPeriod.reduce((s, r) => s + (r.a.costKes ?? 0), 0) },
     checks,
   };

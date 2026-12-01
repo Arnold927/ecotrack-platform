@@ -8,6 +8,7 @@ import type { SessionUser } from '../auth/session';
 import { ensure } from '../auth/guard';
 import { assertOrgAccess } from './access';
 import { dateStr, todayStr } from './base';
+import { canCloseFinding } from './register';
 
 /**
  * The records an ISO 14001 environmental management system keeps: the aspects register, objectives, audits and management reviews,
@@ -110,6 +111,11 @@ export const closeFindingInput = z.object({ id: z.string().uuid(), closeNote: z.
 export async function closeFinding(user: SessionUser, orgId: string, raw: z.input<typeof closeFindingInput>) {
   ensure(user, 'env:write'); await assertOrgAccess(user, orgId);
   const i = closeFindingInput.parse(raw);
+  // A finding is not closed by writing a note: its corrective actions have to be done, and for a nonconformity, checked.
+  const [f] = await db.select({ kind: t.emsFindings.kind }).from(t.emsFindings).where(and(eq(t.emsFindings.id, i.id), eq(t.emsFindings.orgId, orgId), eq(t.emsFindings.status, 'open')));
+  if (!f) throw new UserError('Finding not found or already closed.');
+  const problem = canCloseFinding(f.kind, await db.select({ status: t.emsActions.status }).from(t.emsActions).where(and(eq(t.emsActions.findingId, i.id), eq(t.emsActions.orgId, orgId))));
+  if (problem) throw new UserError(problem);
   const [r] = await db.update(t.emsFindings).set({ status: 'closed', closedOn: todayStr(), closeNote: i.closeNote }).where(and(eq(t.emsFindings.id, i.id), eq(t.emsFindings.orgId, orgId), eq(t.emsFindings.status, 'open'))).returning();
   if (!r) throw new UserError('Finding not found or already closed.');
   await audit({ orgId, userId: user.id, action: 'ems.finding_closed', entity: 'ems_finding', entityId: r.id, detail: { kind: r.kind } });
@@ -118,17 +124,18 @@ export async function closeFinding(user: SessionUser, orgId: string, raw: z.inpu
 export async function emsOverview(user: SessionUser, orgId: string) {
   ensure(user, 'env:read'); await assertOrgAccess(user, orgId);
   const today = todayStr();
-  const [aspects, objectives, audits, findings] = await Promise.all([
+  const [aspects, objectives, audits, findings, actions] = await Promise.all([
     db.select().from(t.emsAspects).where(eq(t.emsAspects.orgId, orgId)).orderBy(desc(sql`${t.emsAspects.severity} * ${t.emsAspects.likelihood}`), asc(t.emsAspects.aspect)),
     db.select({ o: t.emsObjectives, aspect: t.emsAspects.aspect, target: t.envTargets.title }).from(t.emsObjectives).leftJoin(t.emsAspects, eq(t.emsAspects.id, t.emsObjectives.aspectId)).leftJoin(t.envTargets, eq(t.envTargets.id, t.emsObjectives.targetId)).where(eq(t.emsObjectives.orgId, orgId)).orderBy(asc(t.emsObjectives.dueOn)),
     db.select().from(t.emsAudits).where(eq(t.emsAudits.orgId, orgId)).orderBy(desc(t.emsAudits.heldOn)),
     db.select().from(t.emsFindings).where(eq(t.emsFindings.orgId, orgId)).orderBy(asc(t.emsFindings.status), asc(t.emsFindings.dueOn)),
+    db.select().from(t.emsActions).where(eq(t.emsActions.orgId, orgId)).orderBy(asc(t.emsActions.dueOn)),
   ]);
   const open = findings.filter((f) => f.status === 'open');
   return {
     aspects: aspects.map((a) => ({ ...a, score: aspectScore(a.severity, a.likelihood), significant: aspectScore(a.severity, a.likelihood) >= SIGNIFICANT_FROM })),
     objectives: objectives.map((r) => ({ ...r.o, aspect: r.aspect, target: r.target, overdue: !!r.o.dueOn && r.o.dueOn < today && !['achieved', 'missed'].includes(r.o.status) })),
-    audits: audits.map((a) => ({ ...a, findings: findings.filter((f) => f.auditId === a.id) })),
+    audits: audits.map((a) => ({ ...a, findings: findings.filter((f) => f.auditId === a.id).map((f) => ({ ...f, actions: actions.filter((x) => x.findingId === f.id).map((x) => ({ ...x, overdue: (x.status === 'open' || x.status === 'in_progress') && x.dueOn < today })) })) })),
     findings, open, overdue: open.filter((f) => f.dueOn && f.dueOn < today).length,
     lastReview: audits.find((a) => a.kind === 'management_review' && a.status === 'done')?.heldOn ?? null,
     lastInternalAudit: audits.find((a) => a.kind === 'internal_audit' && a.status === 'done')?.heldOn ?? null,

@@ -22,7 +22,7 @@ function Reveal({ secret, onClose, usage = 'bin' }: { secret: { key: string; cod
             <Button variant="primary" onClick={() => { navigator.clipboard?.writeText(secret?.key ?? ''); toast.success('Copied.'); }}><Copy /> Copy key</Button>
             <Button onClick={onClose}>Done</Button>
           </div>
-          {usage === 'code' ? <p className="text-sm text-muted">Give this code to your consultancy. They enter it under Clients. It works once and stops working after 7 days. You can end their access at any time.</p>
+          {usage === 'code' ? <p className="text-sm text-muted">Give this code to the consultancy or verifier it was made for. They enter it under Clients or Verification. It works once and stops working after 7 days. You can end their access at any time.</p>
           : usage === 'meter' ? <p className="text-sm text-muted">The meter or its data logger sends <code>POST /api/iot/meters</code> with the header <code>x-api-key</code> and a body like <code>{`{"code":"${secret?.code}","reading":12840.5}`}</code> (a meter that shows a running total) or <code>{`{"code":"${secret?.code}","quantity":420,"from":"2026-10-01","to":"2026-10-31"}`}</code> (an amount for a period).</p>
           : usage === 'tracker'
             ? <p className="text-sm text-muted">The tracker (or its provider's platform) sends <code>POST /api/fleet/device</code> with the header <code>x-api-key</code> and a body like <code>{`{"device":"${secret?.code}","lat":-1.2864,"lon":36.8219,"speedKmh":40,"ignition":true}`}</code>. Several positions can go in one request. See docs/TRACKERS.md.</p>

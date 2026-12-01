@@ -6,12 +6,12 @@ import { audit } from './audit';
 import { UserError } from './errors';
 import type { SessionUser } from './auth/session';
 import { ensure } from './auth/guard';
-import type { Role } from './rbac';
+import { can, type Role } from './rbac';
 import { all, chainScope, ownOrg } from './scope';
 import { reportHash } from './verify';
 import { verifyToken } from '@/domain/codes';
 import { r2 } from '@/domain/finance';
-import { ENV_REPORTS, isEnvReportKind, type EnvReportKind } from './env/reports';
+import { ENV_REPORTS, isEnvReportKind, reportCharts, type EnvReportKind } from './env/reports';
 import { assertOrgAccess } from './env/access';
 
 type Summary = Record<string, number | string>;
@@ -89,10 +89,12 @@ async function informalSummary(u: SessionUser, from: Date, to: Date): Promise<Su
  * Environmental reports belong to the organisation being reported on, which for a consultant is the client they are working for.
  * `forOrgId` is that organisation; it is checked, so a forged value cannot reach another tenant.
  */
-export async function saveEnvReport(a: { orgId: string; userId: string | null; kind: EnvReportKind; from: string; to: string }) {
+export async function saveEnvReport(a: { orgId: string; userId: string | null; kind: EnvReportKind; from: string; to: string; preparedBy?: { orgId: string; name: string } | null }) {
   const summary = await ENV_REPORTS[a.kind].build(a.orgId, a.from, a.to);
   const title = `${ENV_REPORTS[a.kind].title}, ${a.from} to ${a.to}`;
-  const params = { from: a.from, to: a.to };
+  const charts = await reportCharts(a.kind, a.orgId, a.from, a.to);
+  // Both are part of what the fingerprint covers: the charts the PDF draws, and the consultancy whose name and logo it carries.
+  const params: Record<string, unknown> = { from: a.from, to: a.to, ...(charts.length ? { charts } : {}), ...(a.preparedBy ? { preparedBy: a.preparedBy } : {}) };
   const report = { kind: a.kind, title, params, summary };
   const [row] = await db.insert(t.savedReports).values({ orgId: a.orgId, ...report, verifyToken: verifyToken(), contentHash: reportHash(report), generatedBy: a.userId }).returning();
   await audit({ orgId: a.orgId, userId: a.userId, action: a.userId ? 'report.generated' : 'report.scheduled', entity: 'report', entityId: row.id, detail: { kind: a.kind, from: a.from, to: a.to } });
@@ -109,7 +111,8 @@ export async function generateReport(user: SessionUser, raw: z.input<typeof repo
     const orgId = forOrgId ?? user.orgId;
     if (!orgId) throw new UserError('Choose an organisation first.');
     await assertOrgAccess(user, orgId);
-    return saveEnvReport({ orgId, userId: user.id, kind: i.kind, from: i.from, to: i.to });
+    const byConsultancy = user.role === 'consultant' && user.orgId && user.orgId !== orgId;
+    return saveEnvReport({ orgId, userId: user.id, kind: i.kind, from: i.from, to: i.to, preparedBy: byConsultancy ? { orgId: user.orgId!, name: user.orgName ?? 'Consultant' } : null });
   }
   if (!user.orgId && user.role !== 'platform_admin') throw new UserError('Reports belong to an organisation account.');
   const from = startOf(i.from), to = endOf(i.to);
@@ -127,13 +130,13 @@ export async function generateReport(user: SessionUser, raw: z.input<typeof repo
 export async function reportsOverview(user: SessionUser, forOrgId?: string) {
   ensure(user, 'reports:generate');
   // A consultant sees the reports of the client they are working on, not their own firm's.
-  const scope = forOrgId && (user.role === 'consultant' || user.role === 'platform_admin') ? (await assertOrgAccess(user, forOrgId), eq(t.savedReports.orgId, forOrgId)) : ownOrg(user, t.savedReports.orgId);
+  const scope = forOrgId && (user.role === 'consultant' || user.role === 'verifier' || user.role === 'platform_admin') ? (await assertOrgAccess(user, forOrgId), eq(t.savedReports.orgId, forOrgId)) : ownOrg(user, t.savedReports.orgId);
   const rows = await db.select({ r: t.savedReports, by: t.users.name }).from(t.savedReports).leftJoin(t.users, eq(t.users.id, t.savedReports.generatedBy)).where(scope).orderBy(desc(t.savedReports.createdAt)).limit(100);
   return { rows: rows.map(({ r, by }) => ({ ...r, by: by ?? '–', kindLabel: REPORT_KINDS[r.kind as ReportKind]?.title ?? ({ eco_rating: 'Eco rating certificate', esg_score: 'ESG score certificate' } as Record<string, string>)[r.kind] ?? r.kind })), kinds: kindsFor(user.role) };
 }
 
 export async function reportDetail(user: SessionUser, id: string) {
-  ensure(user, 'reports:generate');
+  if (!can(user.role, 'signoff:verify')) ensure(user, 'reports:generate');
   const [row] = await db.select({ r: t.savedReports, org: t.organizations.name, by: t.users.name }).from(t.savedReports).innerJoin(t.organizations, eq(t.organizations.id, t.savedReports.orgId)).leftJoin(t.users, eq(t.users.id, t.savedReports.generatedBy)).where(eq(t.savedReports.id, id));
   if (!row) return null;
   // Own organisation, or regulators' usual reach, or an environmental report of a client the consultancy is linked to.

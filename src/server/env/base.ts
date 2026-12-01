@@ -13,7 +13,7 @@ export const dateStr = (msg = 'Choose a date.') => z.string().regex(/^\d{4}-\d{2
 
 /** Entries that touch the range, optionally for one site. */
 export async function loadEntries(orgId: string, from: string, to: string, siteId?: string | null): Promise<(Entry & { siteId: string; meterId: string | null })[]> {
-  const rows = await db.select({ metric: t.envEntries.metric, periodStart: t.envEntries.periodStart, periodEnd: t.envEntries.periodEnd, quantity: t.envEntries.quantity, siteId: t.envEntries.siteId, meterId: t.envEntries.meterId })
+  const rows = await db.select({ metric: t.envEntries.metric, periodStart: t.envEntries.periodStart, periodEnd: t.envEntries.periodEnd, quantity: t.envEntries.quantity, quality: t.envEntries.quality, siteId: t.envEntries.siteId, meterId: t.envEntries.meterId })
     .from(t.envEntries).where(and(eq(t.envEntries.orgId, orgId), gte(t.envEntries.periodEnd, from), lte(t.envEntries.periodStart, to), siteId ? eq(t.envEntries.siteId, siteId) : undefined));
   return rows;
 }

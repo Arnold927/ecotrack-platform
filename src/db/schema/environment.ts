@@ -1,6 +1,7 @@
 import { boolean, customType, date, doublePrecision, index, integer, numeric, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, id, tstz } from './_helpers';
-import { organizations, users } from './core';
+import { organizations, savedReports, users } from './core';
+import { manifests, processingBatches } from './waste';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
@@ -41,6 +42,32 @@ export const envMeters = pgTable('env_meters', {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('env_meter_code_uq').on(t.orgId, t.code), uniqueIndex('env_meter_key_uq').on(t.apiKeyHash), index('env_meter_site_idx').on(t.siteId)]);
 
+/**
+ * A business hands its own waste to a collector, recycler or disposal site. The business declares the weight; the receiver, when it is
+ * on the platform, confirms or corrects it. Each handover also becomes a waste entry in the environmental records, so the two agree.
+ */
+export const wasteHandovers = pgTable('waste_handovers', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id').notNull().references(() => envSites.id, { onDelete: 'cascade' }),
+  handedOn: date('handed_on').notNull(),
+  metric: text('metric').notNull(),
+  declaredKg: doublePrecision('declared_kg').notNull(),
+  receiverOrgId: uuid('receiver_org_id').references(() => organizations.id, { onDelete: 'set null' }),
+  receiverName: text('receiver_name').notNull(),
+  reference: text('reference'),
+  status: text('status').notNull().default('declared'),
+  confirmedKg: doublePrecision('confirmed_kg'),
+  confirmedBy: uuid('confirmed_by').references(() => users.id, { onDelete: 'set null' }),
+  confirmedAt: tstz('confirmed_at'),
+  /** Set by the receiver when it confirms: the manifest the load travelled on and the processing batch it ended up in. */
+  manifestId: uuid('manifest_id').references(() => manifests.id, { onDelete: 'set null' }),
+  batchId: uuid('batch_id').references(() => processingBatches.id, { onDelete: 'set null' }),
+  note: text('note'),
+  enteredBy: uuid('entered_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('waste_handover_org_idx').on(t.orgId, t.handedOn), index('waste_handover_receiver_idx').on(t.receiverOrgId, t.status)]);
+
 /** One amount used over a period. A bill for 20 March to 19 April is one entry; reports spread it over the days. */
 export const envEntries = pgTable('env_entries', {
   id: id(),
@@ -55,6 +82,11 @@ export const envEntries = pgTable('env_entries', {
   reading: doublePrecision('reading'),
   costKes: numeric('cost_kes', { precision: 14, scale: 2, mode: 'number' }),
   source: text('source').notNull().default('manual'),
+  /** 'measured' from a meter or a bill, or 'estimated' when the figure is a best guess. Verifiers see the difference. */
+  quality: text('quality').notNull().default('measured'),
+  /** 'high' or 'low' when the amount per day is far from this meter's usual level, so someone checks it. */
+  flag: text('flag'),
+  handoverId: uuid('handover_id').references(() => wasteHandovers.id, { onDelete: 'cascade' }),
   note: text('note'),
   enteredBy: uuid('entered_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
@@ -190,6 +222,8 @@ export const bioHabitats = pgTable('bio_habitats', {
   type: text('type').notNull(),
   areaHa: doublePrecision('area_ha'),
   condition: text('condition').notNull().default('fair'),
+  lat: doublePrecision('lat'),
+  lon: doublePrecision('lon'),
   note: text('note'),
   createdAt: createdAt(),
 }, (t) => [index('bio_habitat_org_idx').on(t.orgId)]);
@@ -256,6 +290,8 @@ export const consultantLinks = pgTable('consultant_links', {
   clientOrgId: uuid('client_org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
   status: text('status').notNull().default('active'),
   via: text('via').notNull().default('code'),
+  /** 'write' for a consultancy that enters and prepares records, 'read' for a verifier that only checks them. */
+  access: text('access').notNull().default('write'),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   endedAt: tstz('ended_at'),
   endedBy: uuid('ended_by').references(() => users.id, { onDelete: 'set null' }),
@@ -267,8 +303,133 @@ export const shareCodes = pgTable('share_codes', {
   id: id(),
   orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
   codeHash: text('code_hash').notNull(),
+  /** What the code grants: 'write' (a consultancy) or 'read' (a verifier). */
+  access: text('access').notNull().default('write'),
   expiresAt: tstz('expires_at').notNull(),
   usedAt: tstz('used_at'),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('share_code_hash_uq').on(t.codeHash)]);
+
+// ------------------------------------------------------------------ sign-off, branding and alerts
+
+/** Each step of the review of a saved report: approved by the organisation, then verified by an independent verifier. A rejection is kept too. */
+export const reportSignoffs = pgTable('report_signoffs', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  reportId: uuid('report_id').notNull().references(() => savedReports.id, { onDelete: 'cascade' }),
+  stage: text('stage').notNull(),
+  decision: text('decision').notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+  signerName: text('signer_name').notNull(),
+  signerOrg: text('signer_org'),
+  note: text('note'),
+  /** The report's fingerprint at the moment of signing, so a later change shows up. */
+  hashAtSign: text('hash_at_sign').notNull(),
+  createdAt: createdAt(),
+}, (t) => [index('report_signoff_report_idx').on(t.reportId, t.createdAt), index('report_signoff_org_idx').on(t.orgId)]);
+
+/** A consultancy's name line and logo for the reports it prepares for clients. One per organisation. */
+export const orgBranding = pgTable('org_branding', {
+  orgId: uuid('org_id').primaryKey().references(() => organizations.id, { onDelete: 'cascade' }),
+  logo: bytea('logo'),
+  mime: text('mime'),
+  footerText: text('footer_text'),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: tstz('updated_at').notNull().defaultNow(),
+});
+
+/** Which alerts have already been sent, so a quiet meter or an expiring permit is announced once and not every day. */
+export const envAlertLog = pgTable('env_alert_log', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  alertKey: text('alert_key').notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('env_alert_uq').on(t.orgId, t.alertKey)]);
+
+// ------------------------------------------------------------------ more of the ISO 14001 record keeping
+
+/** Legal and other requirements: laws, permits, licences and customer commitments, with the dates that matter. */
+export const emsObligations = pgTable('ems_obligations', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  authority: text('authority'),
+  reference: text('reference'),
+  requirement: text('requirement'),
+  appliesTo: text('applies_to'),
+  owner: text('owner'),
+  issuedOn: date('issued_on'),
+  expiresOn: date('expires_on'),
+  reviewEveryMonths: integer('review_every_months'),
+  lastReviewedOn: date('last_reviewed_on'),
+  status: text('status').notNull().default('active'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('ems_obligation_org_idx').on(t.orgId, t.expiresOn)]);
+
+/** Risks and opportunities that the management system has to address (ISO 14001 clause 6.1). */
+export const emsRisks = pgTable('ems_risks', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  description: text('description'),
+  likelihood: integer('likelihood').notNull(),
+  impact: integer('impact').notNull(),
+  action: text('action'),
+  owner: text('owner'),
+  status: text('status').notNull().default('open'),
+  reviewOn: date('review_on'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('ems_risk_org_idx').on(t.orgId, t.status)]);
+
+/** Corrective actions: what is done about a finding or an incident, who does it, and whether it worked. */
+export const emsActions = pgTable('ems_actions', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  findingId: uuid('finding_id').references(() => emsFindings.id, { onDelete: 'cascade' }),
+  source: text('source').notNull().default('finding'),
+  description: text('description').notNull(),
+  rootCause: text('root_cause'),
+  owner: text('owner'),
+  dueOn: date('due_on').notNull(),
+  status: text('status').notNull().default('open'),
+  doneOn: date('done_on'),
+  effectiveness: text('effectiveness'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('ems_action_org_idx').on(t.orgId, t.status), index('ems_action_finding_idx').on(t.findingId)]);
+
+/** The documented information list: policy, procedures and records, with the version and when each is next reviewed. The file itself is attached as evidence. */
+export const emsDocuments = pgTable('ems_documents', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  kind: text('kind').notNull(),
+  version: text('version').notNull().default('1.0'),
+  owner: text('owner'),
+  approvedOn: date('approved_on'),
+  reviewDueOn: date('review_due_on'),
+  note: text('note'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('ems_document_org_idx').on(t.orgId)]);
+
+/** Training sessions and emergency drills: who took part, when it was held, and when it is next due. */
+export const emsReadiness = pgTable('ems_readiness', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  heldOn: date('held_on').notNull(),
+  nextDueOn: date('next_due_on'),
+  participants: text('participants'),
+  headcount: integer('headcount'),
+  trainer: text('trainer'),
+  outcome: text('outcome'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('ems_readiness_org_idx').on(t.orgId, t.heldOn)]);

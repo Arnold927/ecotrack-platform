@@ -9,7 +9,9 @@ import { notify } from '../notify';
 import { assertOrgAccess } from './access';
 import { footprintFor, loadFactors, todayStr } from './base';
 import { computeTargets } from './data';
-import { addDaysStr, daysIn, kpis, METRICS, METRIC_KEYS, monthEnd, monthStart } from '@/domain/environment';
+import { addDaysStr, daysIn, estimatedShare, kpis, METRICS, METRIC_KEYS, monthEnd, monthLabel, monthStart, monthsBetween, sumByMetric } from '@/domain/environment';
+import { loadHandovers, traceSummary } from './handovers';
+import { loadEntries } from './base';
 import { SCOPE_LABEL } from '@/domain/footprint';
 import { THREATENED } from './bio';
 import { r2 } from '@/domain/finance';
@@ -32,9 +34,57 @@ async function environmentSummary(orgId: string, from: string, to: string): Prom
   if (k.waterReuseRate != null) out['Water reuse rate (%)'] = r2(k.waterReuseRate);
   if (k.diversion != null) out['Waste diversion from disposal (%)'] = r2(k.diversion);
   out['Greenhouse-gas footprint (kg CO2e)'] = r2(footprint.totalKg);
+  Object.assign(out, dataQuality(entries, from, to));
+  Object.assign(out, await handoverFigures(orgId, from, to));
   const targets = await computeTargets(orgId, to > todayStr() ? todayStr() : to);
   out['Targets in force'] = targets.length;
   for (const s of ['achieved', 'on_track', 'behind', 'no_data'] as const) { const c = targets.filter((g) => g.progress.status === s).length; if (c) out[`Targets ${s.replace('_', ' ')}`] = c; }
+  return out;
+}
+
+/** How much of the data is measured and how much is a best estimate, so a reader can judge it. */
+function dataQuality(entries: { metric: string; periodStart: string; periodEnd: string; quantity: number; quality?: string }[], from: string, to: string): Summary {
+  const out: Summary = {};
+  const est = entries.filter((e) => e.quality === 'estimated').length;
+  out['Entries from meters or bills'] = entries.length - est;
+  out['Entries based on estimates'] = est;
+  const share = estimatedShare(entries, from, to);
+  for (const [k, v] of Object.entries(share)) out[`Estimated share of ${METRICS[k as keyof typeof METRICS]?.label ?? k} (%)`] = v;
+  return out;
+}
+
+/** Waste the organisation handed to others, and how far it can be followed. Nothing is listed when there were no handovers. */
+async function handoverFigures(orgId: string, from: string, to: string): Promise<Summary> {
+  const tr = traceSummary(await loadHandovers(orgId, { from, to }));
+  if (!tr.count) return {};
+  const out: Summary = { 'Waste handovers recorded': tr.count, 'Waste handed over (kg)': tr.totalKg };
+  if (tr.confirmedPct != null) out['Handed-over waste weighed by the receiver (%)'] = tr.confirmedPct;
+  if (tr.tracedPct != null) out['Handed-over waste traced to a verified batch (%)'] = tr.tracedPct;
+  if (tr.recoveredKg) out['Recovered from handed-over waste (kg)'] = tr.recoveredKg;
+  return out;
+}
+
+export type Chart = { id: string; title: string; unit: string; labels: string[]; series: { name: string; values: number[] }[] };
+
+/** Monthly figures for the charts in a report's PDF. They are saved with the report, so the charts show exactly what the figures were when it was issued. */
+export async function reportCharts(kind: EnvReportKind, orgId: string, from: string, to: string): Promise<Chart[]> {
+  if (kind !== 'environment' && kind !== 'footprint') return [];
+  const entries = await loadEntries(orgId, from, to);
+  const months = monthsBetween(from, to).map(([a, b]) => ({ a: a < from ? from : a, b: b > to ? to : b, label: monthLabel(a) }));
+  const sums = months.map((m) => sumByMetric(entries, m.a, m.b));
+  const labels = months.map((m) => m.label);
+  const col = (key: string) => sums.map((s) => r2(s[key] ?? 0));
+  const fps = await Promise.all(months.map(async (m) => (await footprintFor(orgId, m.a, m.b)).footprint));
+  const out: Chart[] = [];
+  if (kind === 'footprint') {
+    out.push({ id: 'scope', title: 'Greenhouse-gas emissions by scope', unit: 'kg CO2e', labels, series: [1, 2, 3].map((s) => ({ name: `Scope ${s}`, values: fps.map((f) => r2(f.byScope[s as 1 | 2 | 3])) })) });
+    return out;
+  }
+  const has = (...keys: string[]) => keys.some((k) => sums.some((s) => (s[k] ?? 0) > 0));
+  if (has('electricity_grid', 'electricity_solar')) out.push({ id: 'electricity', title: 'Electricity', unit: 'kWh', labels, series: [{ name: 'Grid', values: col('electricity_grid') }, { name: 'Solar', values: col('electricity_solar') }] });
+  if (has('water_municipal', 'water_borehole', 'water_harvested')) out.push({ id: 'water', title: 'Water taken in', unit: 'm³', labels, series: [{ name: 'Mains', values: col('water_municipal') }, { name: 'Borehole or river', values: col('water_borehole') }, { name: 'Rainwater', values: col('water_harvested') }] });
+  if (has('waste_general', 'waste_recycled', 'waste_organic', 'waste_hazardous')) out.push({ id: 'waste', title: 'Waste', unit: 'kg', labels, series: [{ name: 'To disposal', values: sums.map((s) => r2((s.waste_general ?? 0) + (s.waste_hazardous ?? 0))) }, { name: 'Recycled or composted', values: sums.map((s) => r2((s.waste_recycled ?? 0) + (s.waste_organic ?? 0))) }] });
+  out.push({ id: 'co2e', title: 'Greenhouse-gas footprint', unit: 'kg CO2e', labels, series: [{ name: 'Total', values: fps.map((f) => r2(f.totalKg)) }] });
   return out;
 }
 

@@ -125,6 +125,16 @@ The trend line on the Eco rating and ESG page is filled by one reading per organ
 
 The first time anyone opens the trend for an organisation, the past 12 weeks are rebuilt from dated records and drawn as hollow markers. To rebuild further back: `npm run db:snapshot-ratings -- --backfill-weeks 26`.
 
+## Environmental alerts
+
+Permits about to expire, overdue corrective actions and reviews, quiet meters and unconfirmed handovers are sent to each organisation as notifications by one daily job. Each item is sent once; running it twice in a day sends nothing the second time.
+
+```
+45 3 * * *  cd /path/to/ecotrack && docker compose exec -T app npm run env:alerts
+```
+
+On Render's free tier use a scheduled GitHub Actions workflow in the same way as the other nightly jobs. The dashboard's *Needs attention* list is always current whether or not the job runs; the job only adds the notification.
+
 ## Scheduled environmental reports
 
 Reports that organisations have switched on under **Reports → Scheduled reports** are made by one daily job. It is safe to run every day: each report is made once for the period that has just ended (the last full month, or the last calendar year).
@@ -142,7 +152,7 @@ Evidence files are stored in the database (up to 5 MB each), so the daily databa
 1. Take a backup first.
 2. Get the new code, then `docker compose up -d --build`. Migrations run on start.
 3. Open `/api/health`, sign in, check a few pages.
-4. Migrations only go forward. To go back, restore the backup into the database and run the old version.
+4. Migrations only go forward. Migration 0010 adds two enum values (`verifier` for organisation type and role) and new tables; it does not change existing rows, and existing entries become *measured*, existing links and codes *write*. To go back, restore the backup into the database and run the old version.
 
 ## Getting back in
 

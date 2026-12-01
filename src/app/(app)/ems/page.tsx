@@ -3,12 +3,13 @@ import { requireCan } from '@/server/auth/session';
 import { can } from '@/server/rbac';
 import { requireActing } from '@/server/env/acting';
 import { listSites, targetsWithProgress } from '@/server/env/data';
+import { ACTION_STATUS } from '@/server/env/register';
 import { AUDIT_KINDS, emsOverview, FINDING_KINDS, OBJECTIVE_STATUS, SIGNIFICANT_FROM } from '@/server/env/ems';
 import { ACCEPT } from '@/server/env/evidence';
 import { PageHeader, Ledger, Section, Panel, type LedgerItem } from '@/components/page';
 import { ActionButton, FormDialog } from '@/components/quick-form';
 import { Badge, StatusBadge } from '@/components/ui/badge';
-import { addFindingAction, attachEvidenceAction, closeFindingAction, completeAuditAction, createAspectAction, createAuditAction, createObjectiveAction, deleteAspectAction, setObjectiveStatusAction } from '@/app/actions/environment';
+import { addFindingAction, attachEvidenceAction, closeFindingAction, completeAuditAction, createActionAction, createAspectAction, deleteActionAction, setActionStatusAction, createAuditAction, createObjectiveAction, deleteAspectAction, setObjectiveStatusAction } from '@/app/actions/environment';
 import { fmtDate } from '@/lib/utils';
 
 export const metadata = { title: 'Environmental management system' };
@@ -70,8 +71,19 @@ export default async function EmsPage() {
             <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-base font-semibold">{x.title}</h3><p className="text-sm text-muted">{AUDIT_KINDS[x.kind as keyof typeof AUDIT_KINDS]} · {fmtDate(x.heldOn)}{x.auditor ? ` · ${x.auditor}` : ''}{x.scope ? ` · ${x.scope}` : ''}</p></div><StatusBadge status={x.status === 'done' ? 'completed' : 'planned'} /></div>
             {x.summary && <p className="mt-2 text-sm">{x.summary}</p>}
             {x.findings.length > 0 && <ul className="mt-3 divide-y divide-line rounded-md border border-line text-sm">{x.findings.map((f) => (
-              <li key={f.id} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2"><div className="min-w-0"><p><Badge tone={f.kind === 'major_nc' ? 'danger' : f.kind === 'minor_nc' ? 'warn' : 'neutral'}>{FINDING_KINDS[f.kind as keyof typeof FINDING_KINDS]}</Badge> {f.clause ? <span className="num text-muted">clause {f.clause}</span> : null}</p><p className="mt-1">{f.description}</p><p className="text-muted">{f.owner ? `${f.owner} · ` : ''}{f.status === 'open' ? (f.dueOn ? `due ${fmtDate(f.dueOn)}` : 'no date set') : `closed ${f.closedOn ? fmtDate(f.closedOn) : ''}${f.closeNote ? `: ${f.closeNote}` : ''}`}</p></div>
-                {write && f.status === 'open' && <FormDialog trigger="Close" size="sm" icon={false} title="Close this finding" description="Say what was done, so the next auditor can see it." action={closeFindingAction} submit="Close finding" fields={[{ name: 'id', label: '', type: 'hidden', value: f.id }, { name: 'closeNote', label: 'What was done', type: 'textarea' }]} />}
+              <li key={f.id} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2"><div className="min-w-0"><p><Badge tone={f.kind === 'major_nc' ? 'danger' : f.kind === 'minor_nc' ? 'warn' : 'neutral'}>{FINDING_KINDS[f.kind as keyof typeof FINDING_KINDS]}</Badge> {f.clause ? <span className="num text-muted">clause {f.clause}</span> : null}</p><p className="mt-1">{f.description}</p><p className="text-muted">{f.owner ? `${f.owner} · ` : ''}{f.status === 'open' ? (f.dueOn ? `due ${fmtDate(f.dueOn)}` : 'no date set') : `closed ${f.closedOn ? fmtDate(f.closedOn) : ''}${f.closeNote ? `: ${f.closeNote}` : ''}`}</p>
+                  {f.actions.length > 0 && <ul aria-label="Corrective actions" className="mt-2 grid gap-1.5 border-l-2 border-line pl-3">{f.actions.map((act) => (
+                    <li key={act.id} className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="min-w-0"><span className="font-medium">{act.description}</span><span className="block text-muted">{act.owner ? `${act.owner} · ` : ''}due {fmtDate(act.dueOn)}{act.overdue ? ', overdue' : ''}{act.rootCause ? ` · cause: ${act.rootCause}` : ''}{act.effectiveness ? ` · checked: ${act.effectiveness}` : ''}</span></span>
+                      <span className="flex flex-wrap items-center gap-1.5"><Badge tone={act.status === 'verified' ? 'ok' : act.overdue ? 'danger' : act.status === 'done' ? 'info' : 'neutral'}>{ACTION_STATUS[act.status as keyof typeof ACTION_STATUS] ?? act.status}</Badge>
+                        {write && f.status === 'open' && <>
+                          {act.status === 'open' && <ActionButton action={setActionStatusAction} values={{ id: act.id, status: 'in_progress' }} variant="ghost" pending="Saving">Start</ActionButton>}
+                          {(act.status === 'open' || act.status === 'in_progress') && <ActionButton action={setActionStatusAction} values={{ id: act.id, status: 'done' }} pending="Saving">Done</ActionButton>}
+                          {act.status === 'done' && <FormDialog trigger="Checked: it worked" size="sm" icon={false} title="Check that the action worked" description="An action is only effective if the problem did not come back. Say how you checked." action={setActionStatusAction} hidden={{ id: act.id, status: 'verified' }} submit="Save" fields={[{ name: 'effectiveness', label: 'How you checked', type: 'textarea', span: 2 }]} />}
+                          <ActionButton action={deleteActionAction} values={{ id: act.id }} variant="ghost" pending="Removing">Remove</ActionButton></>}</span>
+                    </li>))}</ul>}
+                  {write && f.status === 'open' && <div className="mt-2"><FormDialog trigger="Add corrective action" size="sm" title="Add a corrective action" description="What will be done to fix this and to stop it happening again." action={createActionAction} hidden={{ findingId: f.id }} submit="Add action" fields={[{ name: 'description', label: 'What will be done', type: 'textarea', span: 2 }, { name: 'rootCause', label: 'Root cause', span: 2 }, { name: 'owner', label: 'Who' }, { name: 'dueOn', label: 'Due', type: 'date' }]} /></div>}</div>
+                {write && f.status === 'open' && <FormDialog trigger="Close" size="sm" icon={false} title="Close this finding" description="Every corrective action must be finished first, and for a nonconformity checked. Say what was done, so the next auditor can see it." action={closeFindingAction} submit="Close finding" fields={[{ name: 'id', label: '', type: 'hidden', value: f.id }, { name: 'closeNote', label: 'What was done', type: 'textarea' }]} />}
                 {f.status === 'closed' && <Badge tone="ok">Closed</Badge>}</li>))}</ul>}
             {write && <div className="mt-3 flex flex-wrap gap-2">
               <FormDialog trigger="Add a finding" size="sm" title="Record a finding" action={addFindingAction} submit="Save finding" fields={[

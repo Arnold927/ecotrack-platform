@@ -13,6 +13,7 @@ export const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
 export const EVIDENCE_ENTITIES = {
   general: 'General', entry: 'Meter entry', target: 'Target', site: 'Site', aspect: 'Environmental aspect', objective: 'Objective', audit: 'Audit or review',
   finding: 'Audit finding', observation: 'Species record', activity: 'Conservation activity', check: 'Survival check',
+  handover: 'Waste handover', obligation: 'Legal requirement or permit', risk: 'Risk or opportunity', document: 'Policy or procedure', readiness: 'Training or drill', action: 'Corrective action', habitat: 'Habitat area',
 } as const;
 export type EvidenceEntity = keyof typeof EVIDENCE_ENTITIES;
 
@@ -42,7 +43,7 @@ function mimeFor(name: string, claimed: string): string | null {
 export const evidenceInput = z.object({ entity: z.enum(Object.keys(EVIDENCE_ENTITIES) as [EvidenceEntity, ...EvidenceEntity[]]).default('general'), entityId: z.string().uuid().optional(), note: z.string().trim().max(200).optional() });
 
 async function entityBelongsTo(orgId: string, entity: EvidenceEntity, id: string): Promise<boolean> {
-  const tables = { entry: t.envEntries, target: t.envTargets, site: t.envSites, aspect: t.emsAspects, objective: t.emsObjectives, audit: t.emsAudits, finding: t.emsFindings, observation: t.bioObservations, activity: t.bioActivities, check: t.bioChecks } as const;
+  const tables = { entry: t.envEntries, target: t.envTargets, site: t.envSites, aspect: t.emsAspects, objective: t.emsObjectives, audit: t.emsAudits, finding: t.emsFindings, observation: t.bioObservations, activity: t.bioActivities, check: t.bioChecks, handover: t.wasteHandovers, obligation: t.emsObligations, risk: t.emsRisks, document: t.emsDocuments, readiness: t.emsReadiness, action: t.emsActions, habitat: t.bioHabitats } as const;
   if (entity === 'general') return true;
   const tb = tables[entity];
   const [r] = await db.select({ id: tb.id }).from(tb).where(and(eq(tb.id, id), eq(tb.orgId, orgId))).limit(1);

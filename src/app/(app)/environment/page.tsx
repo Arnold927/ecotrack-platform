@@ -5,6 +5,7 @@ import { can } from '@/server/rbac';
 import { requireActing } from '@/server/env/acting';
 import { environmentOverview, SITE_KINDS, targetsWithProgress } from '@/server/env/data';
 import { emsOverview } from '@/server/env/ems';
+import { attentionItems } from '@/server/env/alerts';
 import { PageHeader, Ledger, Section, Panel, EmptyState, type LedgerItem } from '@/components/page';
 import { AttentionList, type Attention } from '@/components/attention';
 import { MonthlyBars } from '@/components/env-charts';
@@ -33,7 +34,7 @@ export default async function EnvironmentPage({ searchParams }: { searchParams: 
   const siteId = site && /^[0-9a-f-]{36}$/.test(site) ? site : null;
   const ov = await environmentOverview(u, a.orgId, siteId);
   const write = can(u.role, 'env:write');
-  const [targets, ems] = await Promise.all([targetsWithProgress(u, a.orgId), emsOverview(u, a.orgId)]);
+  const [targets, ems, due] = await Promise.all([targetsWithProgress(u, a.orgId), emsOverview(u, a.orgId), attentionItems(a.orgId)]);
   const k = ov.kpis;
   const fp = co2Text(ov.footprint.totalKg);
   const chg = (key: Parameters<typeof ov.change>[0]) => { const c = ov.change(key); return c == null ? undefined : `${c > 0 ? '+' : ''}${fmtPct(c)} on the month before`; };
@@ -50,8 +51,10 @@ export default async function EnvironmentPage({ searchParams }: { searchParams: 
   for (const g of targets.filter((x) => x.progress.status === 'behind')) attention.push({ title: `Target behind: ${g.title}`, detail: `Now ${fmtDec(g.progress.current, 1)} ${g.unit}; the path to the goal says ${fmtDec(g.progress.expectedNow, 1)} by today.`, href: '/environment/targets', tone: 'warn' });
   for (const g of targets.filter((x) => x.overdue)) attention.push({ title: `Target date passed: ${g.title}`, detail: `Due ${g.dueOn} and not yet met.`, href: '/environment/targets', tone: 'danger' });
   for (const m of ov.stale.slice(0, 4)) attention.push({ title: `No recent entry for ${m.name}`, detail: m.last ? `Last entry covers up to ${m.last}.` : 'Nothing entered yet.', href: '/environment/data', tone: 'warn' });
-  if (ems.overdue > 0) attention.push({ title: `${ems.overdue} audit ${ems.overdue === 1 ? 'finding is' : 'findings are'} overdue`, href: '/ems', tone: 'danger' });
-  else if (ems.open.length) attention.push({ title: `${ems.open.length} audit ${ems.open.length === 1 ? 'finding is' : 'findings are'} open`, href: '/ems', tone: 'warn' });
+  // Permits and requirements, overdue actions and findings, due documents and drills, quiet meters and unconfirmed handovers come from one list, the same one the daily reminders use.
+  for (const d of due) attention.push({ title: d.title, detail: d.detail, href: d.href, tone: d.tone });
+  for (const f of ov.flagged.slice(0, 4)) attention.push({ title: `${f.flag === 'high' ? 'Unusually high' : 'Unusually low'} reading: ${f.site}`, detail: `${fmtDec(f.quantity, 1)} for ${f.from} to ${f.to}. Check it on Meters and readings.`, href: '/environment/data', tone: 'warn' });
+  if (ems.overdue === 0 && ems.open.length) attention.push({ title: `${ems.open.length} audit ${ems.open.length === 1 ? 'finding is' : 'findings are'} open`, href: '/ems', tone: 'warn' });
 
   const items: LedgerItem[] = [
     { label: 'Grid electricity, last 12 months', value: fmtInt(ov.last12.electricity_grid ?? 0), unit: 'kWh', note: chg('electricity_grid') },

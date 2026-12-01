@@ -32,6 +32,10 @@ export const DEFAULT_FACTORS: Factor[] = [
   { metric: 'waste_general', kgCo2ePerUnit: 0.45, source: 'Order of magnitude of published landfill factors for mixed waste, indicative.' },
   { metric: 'waste_hazardous', kgCo2ePerUnit: 0.9, source: 'Indicative. Hazardous waste varies widely by treatment route.' },
   { metric: 'travel_road_km', kgCo2ePerUnit: 0.17, source: 'Average car, indicative.' },
+  { metric: 'travel_air_km', kgCo2ePerUnit: 0.15, source: 'Average economy passenger-kilometre, indicative. Confirm whether your standard includes the warming effect of high-altitude emissions.' },
+  { metric: 'commute_km', kgCo2ePerUnit: 0.17, source: 'Average car, indicative. Mixed-mode commuting is usually lower.' },
+  { metric: 'freight_tkm', kgCo2ePerUnit: 0.11, source: 'Average road freight tonne-kilometre, indicative. Use the carrier’s figure if it gives one.' },
+  // refrigerant_loss has no built-in factor on purpose: it depends on the gas, so the organisation has to set one and write down which gas it is.
 ];
 
 export type FootprintLine = {
@@ -79,6 +83,8 @@ export function mergeFactors(own: { metric: string; kgCo2ePerUnit: number; sourc
     const o = mine.get(f.metric);
     return o ? { metric: f.metric, kgCo2ePerUnit: o.kgCo2ePerUnit, source: o.source || 'Set by your organisation.', overridden: true } : { ...f, overridden: false };
   });
+  // An activity with no built-in value (a refrigerant) has a factor only once the organisation sets one.
+  for (const o of own) if (!DEFAULT_FACTORS.some((f) => f.metric === o.metric) && o.metric in METRICS) base.push({ metric: o.metric as MetricKey, kgCo2ePerUnit: o.kgCo2ePerUnit, source: o.source || 'Set by your organisation.', overridden: true });
   return base;
 }
 

@@ -9,10 +9,16 @@ import { invoicePdf } from '@/server/pdf/invoice';
 import { payslipPdf } from '@/server/pdf/payslip';
 import { payslipFor } from '@/server/hr/payroll';
 import { reportPdf } from '@/server/pdf/report';
+import { envReportPdf } from '@/server/pdf/envreport';
+import { isEnvReportKind } from '@/server/env/reports';
+import { loadBranding } from '@/server/env/branding';
+import { signoffsFor } from '@/server/env/signoff';
+import { assuranceOf } from '@/domain/assurance';
 import { reportDetail } from '@/server/reports';
 import { db, t } from '@/db';
 import { and, eq } from 'drizzle-orm';
 import { ownOrg } from '@/server/scope';
+import type { Chart } from '@/server/env/reports';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -47,8 +53,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
     if (!d) return new Response('Not found', { status: 404 });
     buf = await payslipPdf(d); name = `payslip-${d.run.period}-${d.e.name.replace(/\s+/g, '-').toLowerCase()}.pdf`;
   } else if (kind === 'report') {
-    if (!can(u.role, 'reports:generate')) return new Response('Forbidden', { status: 403 });
+    if (!can(u.role, 'reports:generate') && !can(u.role, 'signoff:verify')) return new Response('Forbidden', { status: 403 });
     const d = await reportDetail(u, id); if (!d) return new Response('Not found', { status: 404 });
+    if (isEnvReportKind(d.r.kind)) {
+      const params = (d.r.params ?? {}) as { charts?: Chart[]; preparedBy?: { orgId: string; name: string } };
+      const brand = params.preparedBy ? await loadBranding(params.preparedBy.orgId) : null;
+      const { events } = await signoffsFor(d.r.id);
+      const state = assuranceOf(events);
+      const sign = (stage: string, decision: string) => { const e = events.find((x) => x.stage === stage && x.decision === decision); return e ? { by: e.signerName, org: e.signerOrg, at: e.createdAt } : null; };
+      buf = await envReportPdf({ title: d.r.title, kind: d.r.kind, org: d.org, by: d.by, createdAt: d.r.createdAt, summary: d.r.summary as Record<string, unknown>, verifyToken: d.r.verifyToken, contentHash: d.r.contentHash, charts: params.charts ?? [], preparedBy: params.preparedBy ? { name: params.preparedBy.name, footerText: brand?.footerText ?? null, logo: brand?.logo ?? null } : null, assurance: { state, approved: sign('approved', 'signed'), verified: state === 'verified' ? sign('verified', 'signed') : null, returned: state === 'returned' ? (() => { const e = sign('verified', 'rejected'); return e ? { org: e.org, at: e.at } : null; })() : null } }, base());
+      name = `report-${d.r.kind}-${d.r.createdAt.toISOString().slice(0, 10)}.pdf`;
+    } else
     buf = await reportPdf({ title: d.r.title, kind: d.r.kind, org: d.org, by: d.by, createdAt: d.r.createdAt, summary: d.r.summary, verifyToken: d.r.verifyToken, contentHash: d.r.contentHash }, base()); name = `report-${d.r.kind}-${d.r.createdAt.toISOString().slice(0, 10)}.pdf`;
   } else return new Response('Not found', { status: 404 });
 

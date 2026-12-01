@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'); const path = require('path');
 const BASE = process.env.BASE_URL || 'http://localhost:9002';
 const PASSWORD = process.env.DEMO_PASSWORD || 'EcoTrack#2026';
-const ALL = ['admin', 'administrator', 'fleet', 'accountant', 'clients', 'collector', 'client', 'recycler', 'recycler2', 'municipality', 'nema', 'producer', 'producer2', 'pro', 'ngo', 'greenbelt', 'funder', 'resident', 'envmanager', 'hotel', 'consultant'].map((u) => `${u}@ecotrack.test`);
+const ALL = ['admin', 'administrator', 'fleet', 'accountant', 'clients', 'collector', 'client', 'recycler', 'recycler2', 'municipality', 'nema', 'producer', 'producer2', 'pro', 'ngo', 'greenbelt', 'funder', 'resident', 'envmanager', 'hotel', 'consultant', 'verifier'].map((u) => `${u}@ecotrack.test`);
 const APP = path.join(__dirname, '../../src/app');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : e.name === 'page.tsx' ? [path.join(d, e.name)] : []);
 const routes = walk(APP).map((f) => '/' + path.relative(APP, path.dirname(f)).split(path.sep).filter((s) => !/^\(.*\)$/.test(s)).join('/')).map((r) => (r === '/.' ? '/' : r)).filter((r) => !r.includes('[') && !['/login', '/forgot', '/forbidden', '/offline', '/request-access', '/verify', '/'].includes(r)).sort();
