@@ -33,7 +33,7 @@ export default async function AnalyticsPage() {
         <Panel>{vol.history.length >= 3 ? <OutlookChart history={vol.history} outlook={vol.outlook} /> : <EmptyState icon={LineChart} title="Not enough history yet" description="The outlook appears once three full weeks of pickups are recorded." />}</Panel>
         {f.confidence === 'low' && vol.history.length >= 3 && <p className="mt-2 text-sm text-muted">Confidence is low because there are {f.weeksUsed < 6 ? 'fewer than six weeks of data' : 'large week-to-week swings'}. Treat the outlook as a rough guide.</p>}
       </Section>
-      {ai && vol.history.length >= 3 && <Section title="Ask Claude about the next four weeks" description="A second opinion beside the straight-line trend. Claude also weighs the rainy seasons, school terms and holidays."><Panel><AiPanel action={adviseOutlookAction} submit="Ask Claude for an outlook" connected={ai.connected} canConnect={can(u.role, 'integrations:manage')} /></Panel></Section>}
+      {ai && vol.history.length >= 3 && <Section title="Ask the AI engine about the next four weeks" description="A second opinion beside the straight-line trend. The AI engine also weighs the rainy seasons, school terms and holidays."><Panel><AiPanel action={adviseOutlookAction} submit="Ask the AI engine for an outlook" connected={ai.connected} canConnect={can(u.role, 'integrations:manage')} /></Panel></Section>}
       <Section title="Recovery rate by month" description="Share of verified material that was recovered instead of sent to disposal.">
         <Panel>{rec.length ? <TrendArea data={rec.map((r) => ({ label: r.label, value: r.value }))} name="Recovery rate" unit="%" /> : <p className="text-sm text-muted">No verified batches yet.</p>}</Panel>
       </Section>

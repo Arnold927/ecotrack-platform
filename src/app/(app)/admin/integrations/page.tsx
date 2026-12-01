@@ -16,7 +16,7 @@ export default async function IntegrationsPage() {
   const list = await listIntegrations(u);
   return (
     <>
-      <PageHeader title="Integrations" description="Connect M-Pesa for payments, Africa’s Talking for SMS, an email server for invitations and password resets, and Claude for advice tools. Anything not connected stays off or simulated, and the page says so." />
+      <PageHeader title="Integrations" description="Connect M-Pesa for payments, Africa’s Talking for SMS, an email server for invitations and password resets, and the AI engine for advice tools. Anything not connected stays off or simulated, and the page says so." />
       <div className="mt-8 grid items-start gap-6 xl:grid-cols-2">
         {list.map((p) => (
           <Panel key={p.def.id}>

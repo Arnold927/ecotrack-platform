@@ -1,6 +1,6 @@
 /**
  * End-to-end check in a real browser: starts the built app (npm run build first) on port 9003 against local stand-ins for the
- * mail server, Africa's Talking and Anthropic, then exercises invites, resets, SMS and the Claude panels.
+ * mail server, Africa's Talking and Anthropic, then exercises invites, resets, SMS and the AI engine panels.
  * It changes the dev database (invites a user, resets two passwords), so run `npm run db:reset && npm run db:seed` after.
  *   NODE_PATH=<dir with playwright>:node_modules node tests/e2e/integrations.cjs
  */
@@ -104,31 +104,31 @@ const listen = (s) => new Promise((r) => s.listen(0, '127.0.0.1', () => r(s.addr
     await Promise.all([pi.waitForURL((u) => !u.pathname.startsWith('/login')), pi.click('button[type=submit]')]);
     await pi.goto(BASE + '/admin/integrations');
     const body = await pi.locator('main').innerText();
-    ok(['M-Pesa', "Africa’s Talking", 'Email (SMTP)', 'Claude (Anthropic)'].every((x) => body.includes(x)), 'Integrations lists all four providers');
-    ok((body.match(/Live \(server settings\)/g) ?? []).length === 3, 'email, SMS and Claude show as live; M-Pesa as simulated');
+    ok(['M-Pesa', "Africa’s Talking", 'Email (SMTP)', 'AI engine (Anthropic)'].every((x) => body.includes(x)), 'Integrations lists all four providers');
+    ok((body.match(/Live \(server settings\)/g) ?? []).length === 3, 'email, SMS and the AI engine show as live; M-Pesa as simulated');
     ok(body.includes('Delivery Reports') && body.includes('/api/sms/delivery/'), 'the delivery-report URL is shown');
 
-    // 6. Claude on a citizen report (municipality)
+    // 6. The AI engine on a citizen report (municipality)
     const pm = await login(await browser.newContext({ viewport: { width: 1280, height: 900 } }), 'municipality@ecotrack.test');
     await pm.goto(BASE + '/citizen-reports');
     const href = await pm.locator('main a[href^="/citizen-reports/"]').first().getAttribute('href');
     await pm.goto(BASE + href);
-    await pm.click('button:has-text("Ask Claude for a plan")');
+    await pm.click('button:has-text("Ask the AI engine for a plan")');
     await pm.waitForSelector('text=Collection crew', { timeout: 20000 }).catch(() => {});
-    ok(await pm.locator('text=Collection crew').count() > 0 && await pm.locator('text=Send a crew with a tipper').count() > 0, 'citizen report shows Claude’s suggested response');
-    ok(await pm.locator('text=Advice from Claude').count() > 0, 'advice is labelled as Claude’s and unsaved');
-    ok(aiCalls.some((b) => b.includes('<data label=')), 'the report text went to Claude fenced as data');
+    ok(await pm.locator('text=Collection crew').count() > 0 && await pm.locator('text=Send a crew with a tipper').count() > 0, 'citizen report shows the AI engine’s suggested response');
+    ok(await pm.locator('text=Advice from the AI engine').count() > 0, 'advice is labelled as the AI engine’s and unsaved');
+    ok(aiCalls.some((b) => b.includes('<data label=')), 'the report text went to the AI engine fenced as data');
 
     // 7. Carbon page and outlook
     await p.goto(BASE + '/carbon');
     await p.selectOption('select[name=factorKey]', 'mixed_recyclables'); await p.fill('input[name=outputKg]', '1000'); await p.click('button:has-text("Estimate")');
     await p.waitForSelector('text=Climate benefit', { timeout: 20000 }).catch(() => {});
     const ct = await p.locator('main').innerText();
-    ok(ct.includes('1,400') && ct.includes('Credit readiness medium'), 'carbon page shows the table figure and Claude’s estimate');
+    ok(ct.includes('1,400') && ct.includes('Credit readiness medium'), 'carbon page shows the table figure and the AI engine’s estimate');
     await p.goto(BASE + '/analytics');
-    if (await p.locator('button:has-text("Ask Claude for an outlook")').count()) {
-      await p.click('button:has-text("Ask Claude for an outlook")'); await p.waitForSelector('text=Straight-line trend', { timeout: 20000 }).catch(() => {});
-      ok(await p.locator('text=Straight-line trend').count() > 0, 'analytics shows Claude’s outlook beside the baseline');
+    if (await p.locator('button:has-text("Ask the AI engine for an outlook")').count()) {
+      await p.click('button:has-text("Ask the AI engine for an outlook")'); await p.waitForSelector('text=Straight-line trend', { timeout: 20000 }).catch(() => {});
+      ok(await p.locator('text=Straight-line trend').count() > 0, 'analytics shows the AI engine’s outlook beside the baseline');
     } else ok(false, 'analytics has the outlook panel');
   } catch (e) { console.log('ERROR', e.message); fails.push(e.message); }
   await browser.close(); app.kill(); try { require('child_process').execSync("pkill -f 'next-serve[r]' -P " + app.pid); } catch {} try { for (const pid of require('child_process').execSync('pgrep -f "next-serve[r]"').toString().split('\\n').filter(Boolean)) { const env = require('fs').readFileSync('/proc/' + pid + '/environ', 'utf8'); if (env.includes('APP_URL=' + BASE)) process.kill(Number(pid)); } } catch {} smtp.close(); at.close(); ai.close();

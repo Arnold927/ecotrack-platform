@@ -48,7 +48,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
               { name: 'note', label: 'Message for the resident', type: 'textarea', rows: 2 },
             ]} />
           </Panel>
-          {ai && <Panel><h2 className="mb-3 text-xl">Suggested response</h2><AiPanel action={adviseIssueAction} hidden={{ source: 'citizen_report', id: r.id }} submit="Ask Claude for a plan" connected={ai.connected} canConnect={can(u.role, 'integrations:manage')} intro="Claude reads this report and suggests who should handle it, how urgent it is and what to do first." /></Panel>}
+          {ai && <Panel><h2 className="mb-3 text-xl">Suggested response</h2><AiPanel action={adviseIssueAction} hidden={{ source: 'citizen_report', id: r.id }} submit="Ask the AI engine for a plan" connected={ai.connected} canConnect={can(u.role, 'integrations:manage')} intro="The AI engine reads this report and suggests who should handle it, how urgent it is and what to do first." /></Panel>}
           </div>
         )}
       </div>

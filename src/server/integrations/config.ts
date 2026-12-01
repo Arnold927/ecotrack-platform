@@ -51,8 +51,8 @@ export const PROVIDERS: ProviderDef[] = [
     required: ['host', 'port', 'fromAddress'],
   },
   {
-    id: 'anthropic', name: 'Claude (Anthropic)', purpose: 'Powers the advice tools: response plans for reports and cases, the carbon estimate and the seasonal outlook. Claude only advises. Figures on verified records never come from it.',
-    offLabel: 'Not connected: Claude tools are off',
+    id: 'anthropic', name: 'AI engine (Anthropic)', purpose: 'Powers the advice tools: response plans for reports and cases, the carbon estimate and the seasonal outlook. The AI engine only advises. Figures on verified records never come from it.',
+    offLabel: 'Not connected: AI engine tools are off',
     fields: [{ key: 'apiKey', label: 'API key', secret: true, hint: 'From the Anthropic Console.' }, { key: 'model', label: 'Model', options: [...CLAUDE_MODELS], hint: 'Sonnet suits most uses. Haiku is faster and cheaper; Opus is the most thorough.' }],
     envMap: { apiKey: 'ANTHROPIC_API_KEY', model: 'ANTHROPIC_MODEL' },
     required: ['apiKey'],

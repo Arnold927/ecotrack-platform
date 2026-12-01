@@ -52,7 +52,7 @@ export async function adviseOnIssue(user: SessionUser, source: 'citizen_report' 
     prompt: `Record:\n${text}\n\nGive your advice.`,
   });
   const actions = result.suggestedActions.map((a) => a.trim()).filter(Boolean).slice(0, 6);
-  if (actions.length < 3 || !result.urgencyStatement.trim()) throw new UserError('Claude’s answer was too thin to use. Try again.');
+  if (actions.length < 3 || !result.urgencyStatement.trim()) throw new UserError('The AI engine’s answer was too thin to use. Try again.');
   return { responsibleTeam: result.responsibleTeam, urgency: result.urgency, urgencyStatement: result.urgencyStatement.trim(), suggestedActions: actions, model };
 }
 
@@ -69,12 +69,12 @@ export type CarbonAdvice = {
   estimateKgCo2e: number; lowKgCo2e: number; highKgCo2e: number; climateRating: string; creditReadiness: string;
   explanation: string; assumptions: string[]; evidenceNeeded: string[]; differsFromTable: boolean; model: string;
 };
-/** The form’s input uses the same zod as the rest of the app; Claude’s answer shapes above use zod/v4, which the Anthropic SDK needs. */
+/** The form’s input uses the same zod as the rest of the app; the AI engine’s answer shapes above use zod/v4, which the Anthropic SDK needs. */
 export const carbonInput = zin.object({ factorKey: zin.string().min(1), outputKg: zin.coerce.number({ invalid_type_error: 'Enter the weight in kg.' }).positive('Enter the weight in kg.').max(10_000_000, 'That is more than ten thousand tonnes. Check the weight.'), process: zin.string().max(300).optional() });
 
 /**
- * The factor table gives the figure to use. Claude adds a second opinion, a rating, and what evidence a carbon-credit buyer would ask for.
- * If Claude’s estimate is far from the table it is flagged and the table wins.
+ * The factor table gives the figure to use. The AI engine adds a second opinion, a rating, and what evidence a carbon-credit buyer would ask for.
+ * If the AI engine’s estimate is far from the table it is flagged and the table wins.
  */
 export async function adviseOnCarbon(user: SessionUser, raw: zin.input<typeof carbonInput>): Promise<CarbonAdvice> {
   ensure(user, 'ai:use');
@@ -88,7 +88,7 @@ export async function adviseOnCarbon(user: SessionUser, raw: zin.input<typeof ca
     prompt: `Material recovered: ${f.label}\nRecovered weight: ${i.outputKg} kg\nProcess: ${i.process?.trim() || 'not described'}\nThe platform's emission-factor table gives ${f.avoidedKgCo2ePerKg} kg CO2e avoided per kg for this material, so ${table} kg CO2e in total. Treat this as a reference, not as the answer to repeat.`,
   });
   const nums = [result.estimateKgCo2e, result.lowKgCo2e, result.highKgCo2e];
-  if (nums.some((n) => !Number.isFinite(n) || n < 0) || result.lowKgCo2e > result.estimateKgCo2e || result.estimateKgCo2e > result.highKgCo2e) throw new UserError('Claude’s numbers did not add up. Try again.');
+  if (nums.some((n) => !Number.isFinite(n) || n < 0) || result.lowKgCo2e > result.estimateKgCo2e || result.estimateKgCo2e > result.highKgCo2e) throw new UserError('The AI engine’s numbers did not add up. Try again.');
   const differs = table > 0 && Math.abs(result.estimateKgCo2e - table) / table > 0.5;
   return {
     material: f.label, outputKg: i.outputKg, tableKgCo2e: table, factorPerKg: f.avoidedKgCo2ePerKg,
@@ -108,12 +108,12 @@ const outlookSchema = z.object({
 });
 export type OutlookAdvice = { weeks: { label: string; value: number; low: number; high: number }[]; drivers: string[]; explanation: string; baseline: { label: string; value: number }[]; model: string };
 
-/** Claude’s second opinion on the next four weeks, beside the straight-line trend. It can see seasons and holidays that a straight line cannot. */
+/** The AI engine’s second opinion on the next four weeks, beside the straight-line trend. It can see seasons and holidays that a straight line cannot. */
 export async function adviseOnOutlook(user: SessionUser): Promise<OutlookAdvice> {
   ensure(user, 'ai:use');
   ensure(user, 'analytics:read');
   const vol = await volumeOutlook(user, 26);
-  if (vol.history.length < 6) throw new UserError('Claude needs at least six full weeks of pickups to say anything useful. Come back when there are more.');
+  if (vol.history.length < 6) throw new UserError('The AI engine needs at least six full weeks of pickups to say anything useful. Come back when there are more.');
   const hist = vol.history.map((h) => `${h.label}: ${Math.round(h.kg)} kg`).join('\n');
   const base = vol.outlook.map((o) => `${o.label}: ${Math.round(o.value)} kg`).join('\n');
   const { result, model } = await askClaude({
@@ -122,8 +122,8 @@ export async function adviseOnOutlook(user: SessionUser): Promise<OutlookAdvice>
     prompt: `Today is ${new Date().toISOString().slice(0, 10)}.\nWeekly weight collected (weeks start Monday, oldest first):\n${hist}\n\nStraight-line baseline for the next four weeks:\n${base}`,
   });
   const peak = Math.max(...vol.history.map((h) => h.kg));
-  if (result.weeks.length !== 4) throw new UserError('Claude did not return four weeks. Try again.');
-  for (const w of result.weeks) if (![w.valueKg, w.lowKg, w.highKg].every(Number.isFinite) || w.lowKg < 0 || w.lowKg > w.valueKg || w.valueKg > w.highKg || w.highKg > peak * 3) throw new UserError('Claude’s numbers did not look sensible, so they were not used. Try again.');
+  if (result.weeks.length !== 4) throw new UserError('The AI engine did not return four weeks. Try again.');
+  for (const w of result.weeks) if (![w.valueKg, w.lowKg, w.highKg].every(Number.isFinite) || w.lowKg < 0 || w.lowKg > w.valueKg || w.valueKg > w.highKg || w.highKg > peak * 3) throw new UserError('The AI engine’s numbers did not look sensible, so they were not used. Try again.');
   return {
     weeks: result.weeks.map((w, k) => ({ label: vol.outlook[k].label, value: Math.round(w.valueKg), low: Math.round(w.lowKg), high: Math.round(w.highKg) })),
     drivers: result.drivers.map((d) => d.trim()).filter(Boolean).slice(0, 5), explanation: result.explanation.trim(),

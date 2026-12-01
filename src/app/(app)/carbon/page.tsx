@@ -15,12 +15,12 @@ export default async function CarbonPage() {
   const [factors, ai] = await Promise.all([db.select().from(t.emissionFactors).orderBy(asc(t.emissionFactors.label)), claudeStatus(u.orgId)]);
   return (
     <>
-      <PageHeader title="Carbon estimate" description="Work out roughly how much greenhouse gas a recycling or composting plan would avoid, before the material is processed. Verified figures on processing batches always come from the factor table, never from Claude." />
+      <PageHeader title="Carbon estimate" description="Work out roughly how much greenhouse gas a recycling or composting plan would avoid, before the material is processed. Verified figures on processing batches always come from the factor table, never from the AI engine." />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[26rem_minmax(0,1fr)]">
         <Panel>
           <h2 className="mb-3 text-xl">Plan an estimate</h2>
           <AiPanel action={adviseCarbonAction} submit="Estimate" connected={ai.connected} canConnect={can(u.role, 'integrations:manage')}
-            intro="You get the factor-table figure straight away from Claude’s answer, next to Claude’s own planning estimate, a climate rating and the evidence a carbon buyer would ask for."
+            intro="You get the factor-table figure straight away from the AI engine’s answer, next to the AI engine’s own planning estimate, a climate rating and the evidence a carbon buyer would ask for."
             fields={[
               { name: 'factorKey', label: 'Material recovered', type: 'select', required: true, value: factors[0]?.key, options: factors.map((f) => ({ value: f.key, label: f.label })) },
               { name: 'outputKg', label: 'Recovered weight (kg)', type: 'number', placeholder: '1,000' },

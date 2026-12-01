@@ -37,7 +37,7 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
         <Panel className="self-start">
           <KeyValue cols={1} items={[{ label: 'Organisation', value: r.org }, { label: 'Facility', value: r.facility }, { label: 'Visit date', value: fmtDate(i.scheduledFor) }, { label: 'Officer', value: r.inspector }, { label: 'Completed', value: i.completedAt ? fmtDateTime(i.completedAt) : null }]} />
         </Panel>
-        {ai && <Panel className="self-start lg:col-start-2"><h2 className="mb-3 text-xl">Suggested follow-up</h2><AiPanel action={adviseIssueAction} hidden={{ source: 'inspection', id: i.id }} submit="Ask Claude for follow-up steps" connected={ai.connected} canConnect={can(u.role, 'integrations:manage')} intro="Claude reads the findings and suggests who should follow up and the corrective steps. Penalties and legal outcomes stay with the officer." /></Panel>}
+        {ai && <Panel className="self-start lg:col-start-2"><h2 className="mb-3 text-xl">Suggested follow-up</h2><AiPanel action={adviseIssueAction} hidden={{ source: 'inspection', id: i.id }} submit="Ask the AI engine for follow-up steps" connected={ai.connected} canConnect={can(u.role, 'integrations:manage')} intro="The AI engine reads the findings and suggests who should follow up and the corrective steps. Penalties and legal outcomes stay with the officer." /></Panel>}
       </div>
     </>
   );

@@ -414,9 +414,9 @@ describe('Email when no mail server is connected', () => {
   });
 });
 
-/* ───────────────────────────────── Claude against a mock Anthropic ───────────────────────────────── */
+/* ───────────────────────────────── the AI engine against a mock Anthropic ───────────────────────────────── */
 
-describe('Claude features (mock Anthropic)', () => {
+describe('The AI engine features (mock Anthropic)', () => {
   const mode = { status: 200, carbonScale: 1 };
   const m = mock((req, body, res) => {
     if (req.url?.startsWith('/v1/models/')) return mode.status === 401 ? json(res, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) : json(res, 200, { id: 'claude-sonnet-5-5', type: 'model', display_name: 'Claude Sonnet 5.5', created_at: '2026-01-01T00:00:00Z' });
@@ -500,7 +500,7 @@ describe('Claude features (mock Anthropic)', () => {
 
   it('checks the key on the Integrations test button', async () => {
     const r = await testIntegration(admin, 'anthropic');
-    expect(r.ok).toBe(true); expect(r.message).toMatch(/Claude Sonnet 5\.5/);
+    expect(r.ok).toBe(true); expect(r.message).toMatch(/AI engine is ready/);
   });
 
   it('stops one person from asking more than the hourly limit', async () => {
@@ -510,7 +510,7 @@ describe('Claude features (mock Anthropic)', () => {
   });
 });
 
-describe('Claude when not connected', () => {
+describe('The AI engine when not connected', () => {
   it('says so, rather than failing mysteriously', async () => {
     setEnv({ ANTHROPIC_API_KEY: undefined });
     const admin = await as('administrator@ecotrack.test');
