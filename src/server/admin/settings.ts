@@ -18,6 +18,7 @@ export const settingsInput = z.object({
   kraPin: optText(20), licenseNo: optText(60),
   vatPct: num(0, 30, 'VAT must be between 0 and 30%.'),
   billApprovalThreshold: num(0, 1e9, 'Enter an amount in KES.'),
+  autoBilling: z.enum(['on', 'off']).optional(), autoReminders: z.enum(['on', 'off']).optional(),
   nssfRatePct: num(0, 20, 'Enter a rate between 0 and 20%.'), nssfUpperLimit: num(0, 1e7, 'Enter an amount in KES.'),
   shifRatePct: num(0, 20, 'Enter a rate between 0 and 20%.'), shifMinimum: num(0, 1e6, 'Enter an amount in KES.'), housingRatePct: num(0, 20, 'Enter a rate between 0 and 20%.'), personalRelief: num(0, 1e6, 'Enter an amount in KES.'),
 });
@@ -30,6 +31,8 @@ export async function saveSettings(user: SessionUser, raw: z.input<typeof settin
   const s: Record<string, unknown> = { ...(o.settings ?? {}) };
   const setOrDrop = (k: string, v: unknown) => { if (v === undefined) delete s[k]; else s[k] = v; };
   setOrDrop('vatPct', i.vatPct); setOrDrop('billApprovalThreshold', i.billApprovalThreshold);
+  // Both are on unless switched off, so only "off" is stored.
+  setOrDrop('autoBilling', i.autoBilling === 'off' ? false : undefined); setOrDrop('autoReminders', i.autoReminders === 'off' ? false : undefined);
   const rates: Record<string, unknown> = {};
   // The tax bands have their own form, so saving these fields must not wipe them.
   const kept = (s.payrollRates as { paye?: Band[] } | undefined)?.paye;
@@ -42,15 +45,15 @@ export async function saveSettings(user: SessionUser, raw: z.input<typeof settin
   if (i.personalRelief !== undefined) rates.personalRelief = i.personalRelief;
   setOrDrop('payrollRates', Object.keys(rates).length ? rates : undefined);
   await db.update(t.organizations).set({ name: i.name, address: i.address ?? null, county: i.county ?? null, phone: i.phone ?? null, email: i.email ?? null, kraPin: i.kraPin ?? null, licenseNo: i.licenseNo ?? null, settings: s }).where(eq(t.organizations.id, user.orgId));
-  await audit({ orgId: user.orgId, userId: user.id, action: 'settings.saved', entity: 'organization', entityId: user.orgId, detail: { vatPct: i.vatPct ?? null, billApprovalThreshold: i.billApprovalThreshold ?? null, payrollOverrides: Object.keys(rates) } });
+  await audit({ orgId: user.orgId, userId: user.id, action: 'settings.saved', entity: 'organization', entityId: user.orgId, detail: { vatPct: i.vatPct ?? null, billApprovalThreshold: i.billApprovalThreshold ?? null, autoBilling: i.autoBilling !== 'off', autoReminders: i.autoReminders !== 'off', payrollOverrides: Object.keys(rates) } });
 }
 
 export async function loadSettings(user: SessionUser) {
   ensure(user, 'settings:manage');
   if (!user.orgId) return null;
   const [o] = await db.select().from(t.organizations).where(eq(t.organizations.id, user.orgId));
-  const s = (o.settings ?? {}) as { vatPct?: number; billApprovalThreshold?: number; payrollRates?: Partial<typeof DEFAULT_RATES> };
-  return { org: o, vatPct: s.vatPct, billApprovalThreshold: s.billApprovalThreshold, rates: s.payrollRates ?? {}, defaults: DEFAULT_RATES };
+  const s = (o.settings ?? {}) as { vatPct?: number; billApprovalThreshold?: number; autoBilling?: boolean; autoReminders?: boolean; payrollRates?: Partial<typeof DEFAULT_RATES> };
+  return { org: o, vatPct: s.vatPct, billApprovalThreshold: s.billApprovalThreshold, autoBilling: s.autoBilling !== false, autoReminders: s.autoReminders !== false, rates: s.payrollRates ?? {}, defaults: DEFAULT_RATES };
 }
 
 

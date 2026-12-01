@@ -62,7 +62,7 @@ Things to know:
 
 - A **free** service sleeps after 15 minutes without traffic and takes about a minute to wake. Use a paid instance for real users. Free services have no shell, no pre-deploy command and no cron jobs; the start command above runs the migrations instead.
 - If the build stops with "JavaScript heap out of memory", the build machine for your plan is too small: move to a larger instance for the build.
-- The nightly jobs (`db:snapshot-ratings`, `db:prune-positions`, `reports:run-scheduled`) need a scheduler. A Render Cron Job is a paid service; a scheduled GitHub Actions workflow that runs the same npm scripts with `DATABASE_URL` as a secret works for free.
+- The nightly jobs (`db:snapshot-ratings`, `db:prune-positions`, `reports:run-scheduled`, `billing:auto`) need a scheduler. A Render Cron Job is a paid service; a scheduled GitHub Actions workflow that runs the same npm scripts with `DATABASE_URL` as a secret works for free.
 - Updates: push to `main` and Render redeploys. Take a Neon backup (a branch from `production`) first when a release changes the database.
 
 ## HTTPS with Caddy
@@ -140,6 +140,24 @@ Permits about to expire, overdue corrective actions and reviews, quiet meters an
 The same job also sends **vehicle paper reminders**: for each active vehicle, the NEMA transport permit, inspection and insurance dates are checked, and the organisation is notified once when one expires within 30 days and again, once, when it has expired. Renewing a paper to a new date starts a fresh cycle. These appear in the app only (bell, linked to **Fleet**); a vehicle whose NEMA permit has expired is also blocked from dispatch on manifests.
 
 On Render's free tier use a scheduled GitHub Actions workflow in the same way as the other nightly jobs. The dashboard's *Needs attention* list is always current whether or not the job runs; the job only adds the notification and the email.
+
+## Billing: monthly drafts and overdue reminders
+
+One daily job does both, and neither sends anything a person has not been able to check first.
+
+```
+15 4 * * *  cd /path/to/ecotrack && docker compose exec -T app npm run billing:auto
+```
+
+**Monthly drafts.** From the 1st, the job prepares one **draft** invoice for every active client on a plan, for the month that has just ended (so a per-pickup plan is billed on the pickups actually recorded). It does this once per organisation and month, and a client who joined after the month ended is not billed for it. The finance team (everyone who can write to the books) gets a notification and an email saying how many drafts are waiting.
+
+A draft has a temporary `DRAFT-…` number, is **not in the books** and **cannot be seen or paid by the client**. Under **Finance → Invoices** finance can open each one, change the description, quantity, price or payment terms, or **discard** it (for a client who should not be billed; a discarded draft is not made again for that month). **Approve and send** gives the invoice its real number, posts it to the books and sends it: by **email with the PDF attached** where the client has an email address, by **text** where there is only a phone number, and as a notice in the **client portal** where the client has portal access. A client with none of these is named so finance can send it themselves. **Approve and send all** does the same for every draft, after a confirmation. Approving twice cannot send anything twice, and an invoice that failed to send can be sent again from its page.
+
+Anyone can still prepare drafts by hand from **Clients → Prepare monthly invoices**, for any month; it makes exactly the same drafts and skips clients who already have one. The default month is the one just ended.
+
+**Overdue reminders.** An unpaid client invoice is reminded about at **7, 14 and 30 days past its due date**, once at each stage, by email and by text where the client has an address or a mobile number. A message goes out only once at least one channel accepted it, so a failure is tried again the next day and a client with no contact details is reminded as soon as some are added. If the job has been off for a while, only the latest stage is sent. A reminder sent by hand with **Text overdue clients** holds the automatic one back for three days. At 30 days the finance team is told once, in the app, to follow up in person; nothing is sent after that.
+
+Each organisation can switch either part off under **Administration → Settings** (both are on by default). The emails and texts need the mail server and SMS provider under **Integrations**; without them each message is only recorded in the outbox as *logged*. The Finance page always shows drafts waiting and clients not yet billed, whether or not the job runs.
 
 ## Scheduled environmental reports
 

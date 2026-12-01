@@ -21,7 +21,7 @@ export default async function PortalInvoices() {
   const owed = open.reduce((a, r) => a + r.owed, 0);
   return (
     <>
-      <PageHeader title="Invoices" description={ready ? 'Pay by M-Pesa from here. Your payment is matched to the invoice straight away and you get a receipt.' : 'What you owe and what you have paid. Online M-Pesa payment is not switched on yet: pay to the paybill or till on the invoice.'} />
+      <PageHeader title="Invoices" description={ready ? 'Pay by M-Pesa from here. Your payment is matched to the invoice straight away and you get a receipt.' : 'What you owe and what you have paid. Online M-Pesa payment is not switched on yet: use the payment details on the invoice, or contact the business that sent it.'} />
       <Ledger items={[{ label: 'To pay', value: fmtKes(owed), tone: owed ? 'warn' : 'ok' }, { label: 'Open invoices', value: String(open.length) }, { label: 'Paid this year', value: fmtKes(d.rows.filter((r) => r.issueDate.startsWith(String(new Date().getUTCFullYear()))).reduce((a, r) => a + r.amountPaid, 0)) }]} />
       {open.length > 0 && <Section title="Ready to pay"><div className="grid gap-4 lg:grid-cols-2">{open.map((r) => (
         <Panel key={r.id}><div className="mb-3 flex items-start justify-between gap-2"><div><p className="font-semibold">{r.number}</p><p className="text-sm text-muted">Issued {fmtDate(r.issueDate)} · due {fmtDate(r.dueDate)}</p></div><StatusBadge status={r.display} /></div>

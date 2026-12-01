@@ -113,6 +113,7 @@ export async function voidInvoice(user: SessionUser, invoiceId: string, reason: 
     const [inv] = await tx.select().from(t.invoices).where(eq(t.invoices.id, invoiceId)).for('update');
     if (!inv || (user.role !== 'platform_admin' && inv.orgId !== user.orgId)) throw new UserError('Invoice not found.');
     if (inv.status === 'void') throw new UserError('This invoice is already void.');
+    if (inv.status === 'draft' || inv.status === 'discarded') throw new UserError('This invoice was never sent. Discard the draft instead.');
     if (inv.amountPaid > 0) throw new UserError('Money has been received against this invoice, so it cannot be voided.');
     const [entry] = await tx.select().from(t.journalEntries).where(and(eq(t.journalEntries.source, 'invoice'), eq(t.journalEntries.sourceId, inv.id)));
     if (entry) {

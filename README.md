@@ -58,6 +58,7 @@ For a real deployment, set `DEMO_LOGINS=0` (or remove it) so the login page stop
 | `npm run dev` / `build` / `start` | Develop, build, serve on port 9002 |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run env:alerts` | Sends each organisation its environmental alerts (expiring permits, overdue actions, quiet meters, unconfirmed handovers) once, in the app and as one email digest per person who manages its records, plus one text a day for urgent items to people with a mobile number. It also reminds each organisation, in the app, when a vehicle's NEMA permit, inspection or insurance is about to expire or has expired. Run it daily |
+| `npm run billing:auto` | On the 1st, prepares a draft invoice for every client on a plan for the month just ended and tells finance to review, approve and send them; and reminds clients of overdue invoices at 7, 14 and 30 days by email and text. Nothing reaches a client until finance approves it. Run it daily |
 | `npm run reports:run-scheduled` | Makes the scheduled environmental reports that are due. Run it daily |
 | `npm test` | Vitest. Rebuilds and seeds a separate `ecotrack_test` database first |
 | `npm run db:migrate` / `db:seed` / `db:reset` | Apply migrations, load demo data, wipe and re-migrate |

@@ -19,6 +19,7 @@ import { db, t } from '@/db';
 import { and, eq } from 'drizzle-orm';
 import { ownOrg } from '@/server/scope';
 import type { Chart } from '@/server/env/reports';
+import { payInstructions } from '@/server/finance/pay-line';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -43,11 +44,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
   } else if (kind === 'invoice') {
     const [inv] = await db.select().from(t.invoices).where(eq(t.invoices.id, id));
     if (!inv) return new Response('Not found', { status: 404 });
+    const isDraft = inv.status === 'draft' || inv.status === 'discarded';
     let allowed = u.role === 'platform_admin' || (u.orgId === inv.orgId && can(u.role, 'finance:read')) || (!!inv.payerOrgId && inv.payerOrgId === u.orgId);
-    if (!allowed && u.role === 'client_user' && inv.clientId) { const [c] = await db.select({ p: t.clients.portalUserId }).from(t.clients).where(and(eq(t.clients.id, inv.clientId), ownOrg(u, t.clients.orgId))); allowed = c?.p === u.id; }
+    if (isDraft && !(u.role === 'platform_admin' || (u.orgId === inv.orgId && can(u.role, 'finance:write')))) allowed = false;
+    else if (!allowed && u.role === 'client_user' && inv.clientId) { const [c] = await db.select({ p: t.clients.portalUserId }).from(t.clients).where(and(eq(t.clients.id, inv.clientId), ownOrg(u, t.clients.orgId))); allowed = c?.p === u.id; }
     if (!allowed) return new Response('Forbidden', { status: 403 });
     const [org] = await db.select().from(t.organizations).where(eq(t.organizations.id, inv.orgId));
-    buf = await invoicePdf(inv, { name: org.name, kraPin: org.kraPin, address: org.address }, base()); name = `invoice-${inv.number}.pdf`;
+    buf = await invoicePdf(inv, { name: org.name, kraPin: org.kraPin, address: org.address, howToPay: await payInstructions(org, inv) }, base()); name = `invoice-${inv.number}.pdf`;
   } else if (kind === 'payslip') {
     const d = await payslipFor(u, id);
     if (!d) return new Response('Not found', { status: 404 });

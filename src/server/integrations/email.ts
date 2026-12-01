@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { db, t } from '@/db';
 import { resolveIntegration } from './config';
 
-export type Email = { orgId?: string | null; to: string; subject: string; text: string; html?: string };
+export type Email = { orgId?: string | null; to: string; subject: string; text: string; html?: string; attachments?: { filename: string; content: Buffer; contentType?: string }[] };
 export type EmailResult = { id: string; status: 'sent' | 'logged' | 'failed'; error?: string };
 
 /** Links carry a one-time token. The outbox keeps the message but never the token. */
@@ -46,14 +46,14 @@ function explain(e: unknown): string {
 export async function sendEmail(m: Email): Promise<EmailResult> {
   const to = m.to.trim();
   const cfg = await resolveIntegration(m.orgId ?? null, 'smtp');
-  const [row] = await db.insert(t.messageOutbox).values({ orgId: m.orgId ?? null, channel: 'email', toAddress: to, body: redactLinks(`${m.subject}\n\n${m.text}`), status: 'queued', provider: cfg.mode === 'live' ? 'smtp' : 'log' }).returning({ id: t.messageOutbox.id });
+  const [row] = await db.insert(t.messageOutbox).values({ orgId: m.orgId ?? null, channel: 'email', toAddress: to, body: redactLinks(`${m.subject}\n\n${m.text}${m.attachments?.length ? `\n\n[Attached: ${m.attachments.map((a) => a.filename).join(', ')}]` : ''}`), status: 'queued', provider: cfg.mode === 'live' ? 'smtp' : 'log' }).returning({ id: t.messageOutbox.id });
   if (cfg.mode === 'log') {
     await db.update(t.messageOutbox).set({ status: 'logged' }).where(eq(t.messageOutbox.id, row.id));
     if (process.env.NODE_ENV !== 'production') console.log(`[email → ${to}] ${m.subject}\n${redactLinks(m.text)}`);
     return { id: row.id, status: 'logged' };
   }
   try {
-    const info = await transport(cfg.values).sendMail({ from: sender(cfg.values), to, subject: m.subject, text: m.text, html: m.html });
+    const info = await transport(cfg.values).sendMail({ from: sender(cfg.values), to, subject: m.subject, text: m.text, html: m.html, attachments: m.attachments });
     const refused = (info.rejected ?? []).length > 0;
     if (refused) throw Object.assign(new Error('refused'), { code: 'EENVELOPE' });
     await db.update(t.messageOutbox).set({ status: 'sent', providerId: String(info.messageId ?? ''), sentAt: new Date() }).where(eq(t.messageOutbox.id, row.id));

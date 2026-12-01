@@ -3,6 +3,7 @@ import { requireCan } from '@/server/auth/session';
 import { financeSummary, monthlyRevenue } from '@/server/finance/reports';
 import { PageHeader, Ledger, Section, Panel } from '@/components/page';
 import { unbilledClients } from '@/server/business/clients';
+import { draftSummary, monthLabel } from '@/server/finance/drafts';
 import { TrendArea } from '@/components/charts';
 import { AttentionList, type Attention } from '@/components/attention';
 import { fmtKes } from '@/lib/utils';
@@ -31,7 +32,9 @@ export default async function FinancePage() {
   const [{ waiting }] = await db.select({ waiting: sql<number>`count(*)::int` }).from(t.bills).where(and(eq(t.bills.orgId, u.orgId ?? ''), sql`${t.bills.status} in ('pending','approved_l1')`));
   const items: Attention[] = [];
   const unbilled = u.orgId ? await unbilledClients(u.orgId) : { period: '', n: 0 };
-  if (unbilled.n) items.push({ title: `Billing for ${new Date(unbilled.period + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })} has not been run`, detail: `${unbilled.n} client${unbilled.n === 1 ? '' : 's'} on a monthly plan ${unbilled.n === 1 ? 'has' : 'have'} no invoice for it yet. Run monthly billing from Clients.`, href: '/clients', tone: 'info' });
+  const drafts = await draftSummary(u);
+  if (drafts.n) items.push({ title: `${drafts.n} draft invoice${drafts.n === 1 ? '' : 's'} ready to review`, detail: `${fmtKes(drafts.total)} in total. Nothing has gone to clients yet: check them, then approve and send.`, href: '/finance/invoices?f_status=draft', tone: 'warn' });
+  if (unbilled.n) items.push({ title: `No invoice yet for ${monthLabel(unbilled.period)}`, detail: `${unbilled.n} client${unbilled.n === 1 ? '' : 's'} on a monthly plan ${unbilled.n === 1 ? 'has' : 'have'} neither an invoice nor a draft for it. Drafts are prepared automatically on the 1st; you can also run it from Clients.`, href: '/clients', tone: 'info' });
   if (overdue) items.push({ title: `${overdue} overdue invoice${overdue === 1 ? '' : 's'}`, detail: 'Send reminders or follow up with the client.', href: '/finance/invoices', tone: 'warn' });
   if (waiting) items.push({ title: `${waiting} bill${waiting === 1 ? '' : 's'} waiting for approval`, href: '/finance/bills', tone: 'info' });
   return (

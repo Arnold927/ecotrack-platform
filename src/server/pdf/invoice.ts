@@ -4,7 +4,7 @@ import { fmtDate, fmtKes } from '@/lib/utils';
 
 type Inv = { number: string; billToName: string; issueDate: string; dueDate: string; status: string; kind: string; lines: { description: string; qty: number; unitPrice: number }[]; subtotal: number; taxRatePct: number; tax: number; total: number; amountPaid: number; verifyToken: string };
 
-export async function invoicePdf(inv: Inv, issuer: { name: string; kraPin?: string | null; address?: string | null }, baseUrl: string): Promise<Buffer> {
+export async function invoicePdf(inv: Inv, issuer: { name: string; kraPin?: string | null; address?: string | null; howToPay?: string }, baseUrl: string): Promise<Buffer> {
   const doc = newDoc(`Invoice ${inv.number}`);
   header(doc, 'Invoice', `${inv.number}  ·  ${inv.status.replace('_', ' ')}`);
   fields(doc, [['From', issuer.name], ['KRA PIN', issuer.kraPin ?? ''], ['Address', issuer.address ?? ''], ['Billed to', inv.billToName], ['Issued', fmtDate(inv.issueDate)], ['Due', fmtDate(inv.dueDate)]]);
@@ -30,6 +30,7 @@ export async function invoicePdf(inv: Inv, issuer: { name: string; kraPin?: stri
   };
   row('Subtotal', fmtKes(inv.subtotal)); row(`VAT ${inv.taxRatePct}%`, fmtKes(inv.tax)); row('Total', fmtKes(inv.total), true);
   if (inv.amountPaid > 0) { row('Paid', fmtKes(inv.amountPaid)); row('Balance due', fmtKes(inv.total - inv.amountPaid), true); }
+  if (issuer.howToPay && ['sent', 'partially_paid'].includes(inv.status)) { doc.y += 6; heading(doc, 'How to pay'); doc.fillColor(C.ink).font('Helvetica').fontSize(10).text(issuer.howToPay, 48, doc.y, { width: doc.page.width - 96 }); }
   await footer(doc, `${baseUrl}/verify/${inv.verifyToken}`, 'Scan to check that this invoice is genuine and see whether it has been paid.');
   return toBuffer(doc);
 }

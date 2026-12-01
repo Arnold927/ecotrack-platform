@@ -76,7 +76,7 @@ export async function portalPickups(user: SessionUser) {
 export async function portalInvoices(user: SessionUser) {
   const me = await portalClient(user);
   if (!me) return null;
-  const rows = await db.select().from(t.invoices).where(and(eq(t.invoices.clientId, me.c.id), sql`${t.invoices.status} <> 'void'`)).orderBy(desc(t.invoices.issueDate), desc(t.invoices.number));
+  const rows = await db.select().from(t.invoices).where(and(eq(t.invoices.clientId, me.c.id), sql`${t.invoices.status} not in ('void','draft','discarded')`)).orderBy(desc(t.invoices.issueDate), desc(t.invoices.number));
   const today = new Date().toISOString().slice(0, 10);
   return { me, rows: rows.map((r) => ({ ...r, owed: Math.round((r.total - r.amountPaid) * 100) / 100, display: ['sent', 'partially_paid'].includes(r.status) && r.dueDate < today ? 'overdue' : r.status })) };
 }

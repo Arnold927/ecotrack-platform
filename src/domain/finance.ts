@@ -34,3 +34,24 @@ export function periodBounds(period: string): { from: string; to: string } {
   return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
 }
 export const currentPeriod = (d = new Date()) => d.toISOString().slice(0, 7);
+
+/** The month that is billed on and after the 1st: the one that has just ended. Per-pickup plans can only be counted once the month is over. */
+export function billingPeriod(d = new Date()): string {
+  const y = d.getUTCFullYear(), m = d.getUTCMonth();
+  return new Date(Date.UTC(y, m - 1, 1)).toISOString().slice(0, 7);
+}
+
+/** Whole days an invoice is past its due date (0 when it is not yet due, or due today). Both are ISO dates. */
+export function daysOverdue(dueDate: string, today: string): number {
+  return Math.max(0, Math.floor((Date.parse(today.slice(0, 10)) - Date.parse(dueDate.slice(0, 10))) / 864e5));
+}
+
+/** Days past due at which a reminder goes out. Each one is sent once. */
+export const REMINDER_STAGES = [7, 14, 30] as const;
+
+/** The latest reminder stage an invoice has reached, or null if it is not yet 7 days late. */
+export function reminderStage(days: number): (typeof REMINDER_STAGES)[number] | null {
+  let s: (typeof REMINDER_STAGES)[number] | null = null;
+  for (const x of REMINDER_STAGES) if (days >= x) s = x;
+  return s;
+}

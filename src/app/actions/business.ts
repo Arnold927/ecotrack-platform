@@ -2,8 +2,10 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { formAction } from '@/server/action';
+import { UserError } from '@/server/errors';
 import type { SessionUser } from '@/server/auth/session';
 import { clientInput, createClient, createInvoiceForClient, grantPortalAccess, planInput, remindOverdue, runBilling, savePlan, setClientStatus, updateClient } from '@/server/business/clients';
+import { approveAndSend, discardDraftInvoice, draftEditInput, editDraft, resendInvoice, type SendSummary } from '@/server/finance/drafts';
 import { approveBill, billInput, createBill, manualInvoiceInput, payBill, payBillInput, rejectBill, voidInvoice } from '@/server/finance/bills';
 import { simulateMpesaResult, startMpesaPayment, checkMpesaPayment, stkInput } from '@/server/integrations/mpesa';
 import { integrationInput, saveIntegration, PROVIDER_IDS } from '@/server/integrations/config';
@@ -17,7 +19,11 @@ export const updateClientAction = formAction({ perm: 'clients:write', schema: cl
 export const setClientStatusAction = formAction({ perm: 'clients:write', schema: z.object({ id: z.string().uuid(), status: z.enum(['active', 'paused', 'ended']) }), async run(i, u) { await setClientStatus(me(u), i.id, i.status); revalidatePath(`/clients/${i.id}`); revalidatePath('/clients'); return { message: `Client ${i.status === 'active' ? 'resumed' : i.status}.` }; } });
 export const savePlanAction = formAction({ perm: 'clients:write', schema: planInput, async run(i, u) { await savePlan(me(u), i); revalidatePath('/clients'); return { message: 'Plan saved.' }; } });
 export const grantPortalAction = formAction({ perm: 'clients:write', schema: z.object({ clientId: z.string().uuid(), email: z.string().email('Enter a valid email address.'), password: z.string().min(10, 'Use at least 10 characters.') }), async run(i, u) { await grantPortalAccess(me(u), i.clientId, i.email, i.password); revalidatePath(`/clients/${i.clientId}`); return { message: 'Portal access created. Share the sign-in details with the client.' }; } });
-export const runBillingAction = formAction({ perm: 'finance:write', schema: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/, 'Choose a month.') }), async run(i, u) { const r = await runBilling(me(u), i.period); finance(); return { message: r.created.length ? `Issued ${r.created.length} invoice${r.created.length === 1 ? '' : 's'} for ${i.period}${r.skipped ? `. ${r.skipped} already billed or without a plan.` : '.'}` : `Nothing to bill for ${i.period}. ${r.skipped} client${r.skipped === 1 ? ' is' : 's are'} already billed or without a plan.` }; } });
+export const runBillingAction = formAction({ perm: 'finance:write', schema: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/, 'Choose a month.') }), async run(i, u) {
+  const r = await runBilling(me(u), i.period); finance();
+  const left = `${r.skipped} client${r.skipped === 1 ? ' is' : 's are'} already billed, or have no plan or no pickups.`;
+  return { message: r.created.length ? `Prepared ${r.created.length} draft invoice${r.created.length === 1 ? '' : 's'} for ${i.period}. Review them under Invoices, then approve and send.${r.skipped ? ` ${left}` : ''}` : `Nothing to bill for ${i.period}. ${left}` };
+} });
 export const remindOverdueAction = formAction({ perm: 'finance:write', schema: z.object({}), async run(_i, u) {
   const r = await remindOverdue(me(u));
   if (!r.sent && !r.failed) return { message: 'No overdue invoices have a phone number to message.' };
@@ -45,3 +51,23 @@ export const saveIntegrationAction = formAction({ perm: 'integrations:manage', s
   revalidatePath('/admin/integrations'); return { message: 'Integration saved.' };
 } });
 void id;
+
+const sendMessage = (r: SendSummary) => {
+  if (!r.approved) return r.skipped ? 'Those drafts were already sent or discarded.' : 'There are no drafts to send.';
+  const parts = [`Approved and sent ${r.approved} invoice${r.approved === 1 ? '' : 's'}`];
+  const how = [r.emailed && `${r.emailed} by email with the PDF`, r.texted && `${r.texted} by text`, r.portalOnly && `${r.portalOnly} in the client portal only`].filter(Boolean);
+  if (how.length) parts.push(`(${how.join(', ')})`);
+  let msg = parts.join(' ') + '.';
+  if (r.noContact.length) msg += ` No email, phone or portal for: ${r.noContact.slice(0, 4).join(', ')}${r.noContact.length > 4 ? ` and ${r.noContact.length - 4} more` : ''}. Send ${r.noContact.length === 1 ? 'it' : 'them'} yourself.`;
+  if (r.failed.length) msg += ` Could not send ${r.failed.map((f) => f.number).slice(0, 4).join(', ')}: ${r.failed[0].error}. They are issued; use Send again on the invoice.`;
+  return msg;
+};
+export const approveInvoicesAction = formAction({ perm: 'finance:write', schema: z.object({ invoiceId: z.string().uuid().optional() }), async run(i, u) { const r = await approveAndSend(me(u), i.invoiceId ? [i.invoiceId] : undefined); finance(); return { message: sendMessage(r) }; } });
+export const editDraftAction = formAction({ perm: 'finance:write', schema: draftEditInput, async run(i, u) { await editDraft(me(u), i); finance(); return { message: 'Draft saved. It has not been sent.' }; } });
+export const discardDraftAction = formAction({ perm: 'finance:write', schema: z.object({ invoiceId: z.string().uuid(), reason: z.string().min(3, 'Say why.').max(200) }), async run(i, u) { await discardDraftInvoice(me(u), i.invoiceId, i.reason); finance(); return { message: 'Draft discarded. It will not be made again for that month.' }; } });
+export const resendInvoiceAction = formAction({ perm: 'finance:write', schema: z.object({ invoiceId: z.string().uuid() }), async run(i, u) {
+  const r = await resendInvoice(me(u), i.invoiceId); finance();
+  if (r.status === 'failed') throw new UserError(`It could not be sent: ${r.error ?? 'the message was refused'}.`);
+  if (r.channel === 'none') throw new UserError('This client has no email address, phone number or portal access to send to. Add one on the client page.');
+  return { message: r.channel === 'email' ? 'Invoice emailed to the client.' : r.channel === 'sms' ? 'Text sent to the client.' : 'The client has been notified in their portal.' };
+} });

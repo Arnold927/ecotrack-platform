@@ -18,6 +18,7 @@
     "test": "vitest run",
     "demo:tracker": "tsx scripts/simulate-tracker.ts",
     "reports:run-scheduled": "tsx --env-file-if-exists=.env --conditions=react-server scripts/run-scheduled-reports.ts",
+    "billing:auto": "tsx --env-file-if-exists=.env --conditions=react-server scripts/run-billing.ts",
     "env:alerts": "tsx --env-file-if-exists=.env --conditions=react-server scripts/run-env-alerts.ts",
     "db:snapshot-ratings": "tsx --env-file-if-exists=.env --conditions=react-server scripts/snapshot-ratings.ts",
     "db:prune-positions": "tsx --env-file-if-exists=.env --conditions=react-server scripts/prune-positions.ts"

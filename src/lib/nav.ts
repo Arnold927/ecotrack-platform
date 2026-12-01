@@ -106,6 +106,7 @@ export const NAV: NavGroup[] = [
       { href: '/clients', label: 'Clients', icon: Users, perm: 'clients:read', orgs: ['operator'] },
       { href: '/finance', label: 'Finance', icon: Wallet, perm: 'finance:read', orgs: ['operator', 'recycler'] },
       { href: '/finance/invoices', label: 'Invoices', icon: Receipt, perm: 'finance:read', orgs: ['operator', 'recycler'] },
+      { href: '/fees', label: 'Invoices to pay', icon: HandCoins, perm: 'fees:read', orgs: ['operator', 'recycler', 'producer', 'pro', 'ngo'] },
       { href: '/finance/ledger', label: 'Ledger', icon: BookOpen, perm: 'finance:read', orgs: ['operator', 'recycler'] },
       { href: '/hr', label: 'People', icon: UserCog, perm: 'hr:read', orgs: ['operator', 'recycler'] },
       { href: '/hr/payroll', label: 'Payroll', icon: Banknote, perm: 'hr:write', orgs: ['operator', 'recycler'] },

@@ -1,7 +1,7 @@
 import { requireCan } from '@/server/auth/session';
 import { can } from '@/server/rbac';
 import { clientsOverview, SEGMENTS } from '@/server/business/clients';
-import { currentPeriod } from '@/domain/finance';
+import { billingPeriod } from '@/domain/finance';
 import { PageHeader, Ledger, Section, Panel, EmptyState } from '@/components/page';
 import { DataTable } from '@/components/data-table';
 import { FormDialog } from '@/components/quick-form';
@@ -28,7 +28,7 @@ export default async function ClientsPage() {
     <>
       <PageHeader title="Clients" description="The estates, markets, schools and businesses you collect from, the plan each is on, and what they owe."
         actions={<>
-          {canBill && <FormDialog trigger="Run monthly billing" icon={false} title="Run monthly billing" description="Issues one invoice for every active client on a plan. Clients already billed for the month are skipped, so it is safe to run twice." action={runBillingAction} submit="Issue invoices" fields={[{ name: 'period', label: 'Month', type: 'text', value: currentPeriod(), hint: 'Format YYYY-MM' }]} />}
+          {canBill && <FormDialog trigger="Prepare monthly invoices" icon={false} title="Prepare monthly invoices" description="Prepares a draft invoice for every active client on a plan. Nothing is sent: finance reviews the drafts under Invoices, then approves and sends them. This also happens by itself on the 1st for the month just ended. Clients already billed are skipped, so it is safe to run twice." action={runBillingAction} submit="Prepare drafts" fields={[{ name: 'period', label: 'Month', type: 'text', value: billingPeriod(), hint: 'Format YYYY-MM. The month just ended by default.' }]} />}
           {canWrite && <FormDialog trigger="Add client" title="Add a client" action={createClientAction} submit="Add client" fields={clientFields} />}
         </>} />
       <Ledger items={[

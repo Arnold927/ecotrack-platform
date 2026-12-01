@@ -144,58 +144,9 @@ export async function clientDetail(user: SessionUser, id: string) {
   return { client: row.c, plan: row.plan, plans, invoices, collections, tickets, portal, byStream: [...byStream].map(([stream, kg]) => ({ stream, kg })) };
 }
 
-/** How many active clients on a monthly plan have no invoice yet for the period. Shown to finance so the monthly run is not forgotten. */
-export async function unbilledClients(orgId: string, period = currentPeriod()): Promise<{ period: string; n: number }> {
-  const rows = await db.select({ id: t.clients.id }).from(t.clients).innerJoin(t.servicePlans, eq(t.servicePlans.id, t.clients.planId))
-    .where(and(eq(t.clients.orgId, orgId), eq(t.clients.status, 'active'), eq(t.servicePlans.billing, 'per month')));
-  if (!rows.length) return { period, n: 0 };
-  const billed = await db.select({ clientId: t.invoices.clientId }).from(t.invoices).where(and(eq(t.invoices.orgId, orgId), eq(t.invoices.kind, 'client'), eq(t.invoices.notes, `Service period ${period}`), sql`${t.invoices.status} <> 'void'`));
-  const done = new Set(billed.map((b) => b.clientId));
-  return { period, n: rows.filter((r) => !done.has(r.id)).length };
-}
-
-/**
- * Monthly billing run. One invoice per active client with a monthly plan, once per period: running it again skips clients already billed.
- * Per-pickup plans are billed by the number of verified pickups recorded in the period.
- */
-export async function runBilling(user: SessionUser, period = currentPeriod()) {
-  ensure(user, 'finance:write');
-  ensure(user, 'clients:read');
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) throw new UserError('Choose a month.');
-  if (!user.orgId) throw new UserError('Only organisation accounts can run billing.');
-  const orgId = user.orgId;
-  const { from, to } = periodBounds(period);
-  const vatPct = await orgVat(orgId);
-  return db.transaction(async (tx) => {
-    const rows = await tx.select({ c: t.clients, p: t.servicePlans }).from(t.clients).innerJoin(t.servicePlans, eq(t.servicePlans.id, t.clients.planId)).where(and(eq(t.clients.orgId, orgId), eq(t.clients.status, 'active')));
-    const note = `Service period ${period}`;
-    const billed = await tx.select({ clientId: t.invoices.clientId }).from(t.invoices).where(and(eq(t.invoices.orgId, orgId), eq(t.invoices.kind, 'client'), eq(t.invoices.notes, note), sql`${t.invoices.status} <> 'void'`));
-    const done = new Set(billed.map((b) => b.clientId));
-    const created: { number: string; client: string; total: number }[] = [];
-    let skipped = 0;
-    for (const { c, p } of rows) {
-      if (done.has(c.id)) { skipped++; continue; }
-      let qty = 1, unit = p.priceKes, label = `${p.name}, ${period}`;
-      if (p.billing === 'per pickup') {
-        const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(t.collections).where(and(eq(t.collections.clientId, c.id), gte(t.collections.collectedAt, new Date(from + 'T00:00:00Z')), lte(t.collections.collectedAt, new Date(to + 'T23:59:59Z'))));
-        if (!n) { skipped++; continue; }
-        qty = n; label = `${p.name}: ${n} pickups, ${period}`;
-      }
-      const inv = await issueInvoice(tx, { orgId, kind: 'client', clientId: c.id, billToName: c.name, lines: [{ description: label, qty, unitPrice: unit }], taxRatePct: vatPct, dueInDays: 14, notes: note, userId: user.id });
-      created.push({ number: inv.number, client: c.name, total: inv.total });
-      if (c.portalUserId) await notify({ userId: c.portalUserId, title: `Invoice ${inv.number}`, body: `KES ${inv.total.toLocaleString('en-KE')} due ${fmtDate(inv.dueDate)}`, href: '/portal/invoices', kind: 'invoice' }, tx);
-    }
-    await audit({ orgId, userId: user.id, action: 'billing.run', entity: 'billing', detail: { period, invoices: created.length, skipped, total: r2(created.reduce((a, x) => a + x.total, 0)) } }, tx);
-    return { period, created, skipped };
-  });
-}
-
-/** VAT rate for an organisation. Defaults to 16% and can be changed in settings; confirm with your tax adviser. */
-export async function orgVat(orgId: string): Promise<number> {
-  const [o] = await db.select({ s: t.organizations.settings }).from(t.organizations).where(eq(t.organizations.id, orgId));
-  const v = Number((o?.s as Record<string, unknown> | undefined)?.vatPct);
-  return Number.isFinite(v) && v >= 0 && v <= 30 ? v : 16;
-}
+import { orgVat } from '../finance/drafts';
+import { holdAutomatic } from '../finance/reminders';
+export { runBilling, unbilledClients, orgVat } from '../finance/drafts';
 
 /** Sends an SMS reminder for every overdue invoice with a contact number. Counts are what Africa's Talking accepted, not what was attempted. */
 export async function remindOverdue(user: SessionUser, opts: { recordOnly?: boolean } = {}) {
@@ -210,6 +161,7 @@ export async function remindOverdue(user: SessionUser, opts: { recordOnly?: bool
   const results = await sendSmsBatch({ orgId: user.orgId, messages: withPhone.map((r) => ({ to: r.phone!, body: `${user.orgName}: invoice ${r.inv.number} for KES ${Math.max(0, r.inv.total - r.inv.amountPaid).toLocaleString('en-KE', { maximumFractionDigits: 2 })} was due ${fmtDate(r.inv.dueDate)}. See your client portal for how to pay.` })) });
   const sent = results.filter((r) => r.status === 'sent' || r.status === 'logged').length;
   const failed = results.length - sent;
+  await holdAutomatic(user.orgId, withPhone.filter((_, i) => ['sent', 'logged'].includes(results[i]?.status)).map((r) => r.inv.id));
   await audit({ orgId: user.orgId, userId: user.id, action: 'billing.reminders', entity: 'billing', detail: { sent, failed, skipped } });
   return { sent, failed, skipped };
 }

@@ -109,6 +109,8 @@ export const PERMISSIONS = {
   'handovers:confirm': ['administrator', 'waste_recycler', 'platform_admin'],
   'consultancy:share': ['administrator', 'env_manager', 'platform_admin'],
   'portal:client': ['client_user'],
+  /** See and pay the invoices addressed to your organisation: licence fees, EPR fees, penalties, marketplace orders. */
+  'fees:read': ['administrator', 'accountant', 'producer', 'waste_recycler', 'ngo_partner'],
   'platform:manage': ['platform_admin'],
 } as const satisfies Record<string, readonly Role[]>;
 

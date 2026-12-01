@@ -36,7 +36,7 @@ const STATUS_TONE: Record<string, VariantProps<typeof badge>['tone']> = {
   disputed: 'danger', rejected: 'danger', suspended: 'danger', cancelled: 'neutral', failed: 'danger', expired: 'danger', revoked: 'danger', closed: 'neutral',
   collected: 'neutral', received: 'info', high: 'danger', medium: 'warn', low: 'neutral', critical: 'danger',
   notice_issued: 'warn', penalty_invoiced: 'warn', escalated: 'danger', conditional: 'warn', fail: 'danger', pass: 'ok', more_info: 'warn', acknowledged: 'info', assigned: 'info', in_progress: 'info',
-  new: 'warn', urgent: 'danger', normal: 'neutral', renewed: 'neutral', minor: 'neutral', major: 'warn', waived: 'neutral', upcoming: 'info', paid_partial: 'warn', partially_paid: 'warn', void: 'neutral',
+  new: 'warn', urgent: 'danger', normal: 'neutral', renewed: 'neutral', minor: 'neutral', major: 'warn', waived: 'neutral', upcoming: 'info', paid_partial: 'warn', partially_paid: 'warn', void: 'neutral', discarded: 'neutral',
   achieved: 'ok', on_track: 'ok', behind: 'warn', no_data: 'neutral', missed: 'danger', major_nc: 'danger', minor_nc: 'warn', observation: 'neutral', opportunity: 'info',
   internal_audit: 'neutral', external_audit: 'info', management_review: 'primary', good: 'ok', fair: 'warn', poor: 'danger',
   confirmed: 'ok', declared: 'warn', returned: 'danger', prepared: 'neutral', treated: 'info', retired: 'neutral', soon: 'warn', estimated: 'warn', measured: 'ok',

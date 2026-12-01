@@ -180,7 +180,7 @@ export async function batchesSummary(u: SessionUser) {
 /* ───────────────────────── invoices ───────────────────────── */
 
 export const INVOICES_SPEC: ListSpec = { filters: ['status', 'kind'], sorts: ['issueDate', 'number', 'billToName', 'kind', 'dueDate', 'total', 'owed', 'displayStatus'], sort: 'issueDate' };
-const INVOICE_STATUS = ['draft', 'sent', 'partially_paid', 'paid', 'overdue', 'void'];
+const INVOICE_STATUS = ['draft', 'sent', 'partially_paid', 'paid', 'overdue', 'void', 'discarded'];
 const OPEN = sql`('sent','partially_paid')`;
 
 export async function invoicesList(u: SessionUser, sp: SearchParams, o: RunOpts = {}) {
@@ -199,7 +199,7 @@ export async function invoicesList(u: SessionUser, sp: SearchParams, o: RunOpts 
   const [rows, [n], [un], kinds] = await Promise.all([
     db.select({ id: i.id, number: i.number, kind: i.kind, billToName: i.billToName, issueDate: i.issueDate, dueDate: i.dueDate, status: i.status, total: i.total, amountPaid: i.amountPaid, owed: sql<number>`round((${i.total} - ${i.amountPaid})::numeric, 2)::float`, displayStatus })
       .from(i).where(where).orderBy(...order(sorts, p, i.number)).limit(pg.limit).offset(pg.offset),
-    db.select({ n: sql<number>`count(*)::int`, total: sql<number>`coalesce(sum(${i.total}),0)::float`, owed: sql<number>`coalesce(sum(case when ${i.status} in ${OPEN} then ${i.total} - ${i.amountPaid} else 0 end),0)::float` }).from(i).where(where),
+    db.select({ n: sql<number>`count(*)::int`, total: sql<number>`coalesce(sum(case when ${i.status} not in ('draft','discarded') then ${i.total} else 0 end),0)::float`, owed: sql<number>`coalesce(sum(case when ${i.status} in ${OPEN} then ${i.total} - ${i.amountPaid} else 0 end),0)::float` }).from(i).where(where),
     db.select({ n: sql<number>`count(*)::int` }).from(i).where(scope),
     db.selectDistinct({ k: i.kind }).from(i).where(scope),
   ]);
@@ -215,7 +215,7 @@ export async function invoicesSummary(u: SessionUser) {
   if (!u.orgId) throw new UserError('Open this page from an organisation account.');
   const i = t.invoices;
   const [s] = await db.select({
-    month: sql<number>`coalesce(sum(case when to_char(${i.issueDate},'YYYY-MM') = to_char(now() at time zone ${TZ},'YYYY-MM') and ${i.status} <> 'void' then ${i.total} else 0 end),0)::float`,
+    month: sql<number>`coalesce(sum(case when to_char(${i.issueDate},'YYYY-MM') = to_char(now() at time zone ${TZ},'YYYY-MM') and ${i.status} not in ('void','draft','discarded') then ${i.total} else 0 end),0)::float`,
     open: sql<number>`coalesce(sum(case when ${i.status} in ${OPEN} then ${i.total} - ${i.amountPaid} else 0 end),0)::float`,
     late: sql<number>`coalesce(sum(case when ${i.status} in ${OPEN} and ${i.dueDate} < (now() at time zone ${TZ})::date then ${i.total} - ${i.amountPaid} else 0 end),0)::float`,
     lateN: sql<number>`(count(*) filter (where ${i.status} in ${OPEN} and ${i.dueDate} < (now() at time zone ${TZ})::date))::int`,

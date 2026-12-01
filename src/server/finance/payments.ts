@@ -23,6 +23,7 @@ export async function applyPayment(tx: Tx, p: { invoiceId: string; amount: numbe
   const [inv] = await tx.select().from(t.invoices).where(eq(t.invoices.id, p.invoiceId)).for('update');
   if (!inv) throw new UserError('Invoice not found.');
   if (inv.status === 'void') throw new UserError('This invoice has been voided.');
+  if (inv.status === 'draft' || inv.status === 'discarded') throw new UserError('This invoice has not been sent yet, so it cannot be paid.');
   const owed = r2(inv.total - inv.amountPaid);
   if (owed <= 0) throw new UserError('This invoice is already paid.');
   if (p.amount > owed + 0.005) throw new UserError(`The invoice only has KES ${owed.toLocaleString('en-KE')} left to pay.`);

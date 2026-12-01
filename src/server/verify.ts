@@ -95,7 +95,7 @@ async function loadReport(token: string) {
 
 async function loadInvoice(token: string) {
   const [row] = await db.select({ i: t.invoices, org: t.organizations.name }).from(t.invoices).innerJoin(t.organizations, eq(t.organizations.id, t.invoices.orgId)).where(eq(t.invoices.verifyToken, token)).limit(1);
-  if (!row) return null;
+  if (!row || ['draft', 'discarded'].includes(row.i.status)) return null;
   const today = new Date().toISOString().slice(0, 10);
   const status = ['sent', 'partially_paid'].includes(row.i.status) && row.i.dueDate < today ? 'overdue' : row.i.status;
   return { number: row.i.number, issuer: row.org, billTo: row.i.billToName, issueDate: row.i.issueDate, dueDate: row.i.dueDate, total: row.i.total, paid: row.i.amountPaid, status };

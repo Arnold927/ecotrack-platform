@@ -28,7 +28,7 @@ export const sendBroadcastAction = formAction({ perm: 'marketing:manage', schema
 
 export const createListingAction = formAction({ perm: 'marketplace:sell', schema: listingInput, async run(i, u) { await createListing(me(u), i); market(); return { message: 'Listing published.' }; } });
 export const setListingStatusAction = formAction({ perm: 'marketplace:sell', schema: z.object({ id: z.string().uuid(), status: z.enum(['active', 'withdrawn']) }), async run(i, u) { await setListingStatus(me(u), i.id, i.status); market(); return { message: i.status === 'active' ? 'Listing is live again.' : 'Listing withdrawn.' }; } });
-export const placeOrderAction = formAction({ perm: 'marketplace:browse', schema: orderInput, async run(i, u) { const o = await placeOrder(me(u), i); market(); return { message: `Order ${o.code} placed. The seller has been told and will send payment details.` }; } });
+export const placeOrderAction = formAction({ perm: 'marketplace:browse', schema: orderInput, async run(i, u) { const o = await placeOrder(me(u), i); market(); revalidatePath('/fees'); return { message: `Order ${o.code} placed. The seller has been told, and the invoice is under Invoices to pay.` }; } });
 export const setOrderStatusAction = formAction({ perm: 'marketplace:sell', schema: orderStatusInput, async run(i, u) { await setOrderStatus(me(u), i); market(); return { message: `Order ${i.status}.` }; } });
 export const payOrderAction = formAction({ perm: 'marketplace:sell', schema: orderPayInput, async run(i, u) { await recordOrderPayment(me(u), i); market(); return { message: 'Payment recorded.' }; } });
 

@@ -23,7 +23,7 @@ export function assertPublicCallback(url = callbackUrl()) {
   if (u.protocol !== 'https:' || /^(localhost|127\.|10\.|192\.168\.|0\.0\.0\.0)/.test(u.hostname)) throw new UserError('Live M-Pesa needs the platform to be reachable on a public https address. Set APP_URL to it (for example https://app.yourcompany.co.ke) and restart.');
 }
 
-export const MPESA_OFF = 'M-Pesa prompts are not switched on yet. Pay to the paybill or till on the invoice, and the payment is recorded here once it has been received.';
+export const MPESA_OFF = 'M-Pesa prompts are not switched on yet. Use the payment details on the invoice, or contact the business that sent it. Once it has received the money, the payment is recorded here.';
 /** Whether a prompt can really be sent for this organisation. False in production until Safaricom credentials are saved, so the page can say so up front. */
 export async function mpesaReady(orgId: string | null): Promise<boolean> {
   return process.env.NODE_ENV !== 'production' || (await resolveIntegration(orgId, 'mpesa')).mode === 'live';
@@ -47,7 +47,7 @@ export const stkInput = z.object({ invoiceId: z.string().uuid(), phone: z.string
 async function mayPay(user: SessionUser, inv: typeof t.invoices.$inferSelect): Promise<boolean> {
   if (user.role === 'platform_admin') return true;
   if (user.orgId === inv.orgId && can(user.role, 'finance:write')) return true;
-  if (inv.payerOrgId && user.orgId === inv.payerOrgId && ['administrator', 'producer', 'accountant', 'waste_recycler'].includes(user.role)) return true;
+  if (inv.payerOrgId && user.orgId === inv.payerOrgId && ['administrator', 'producer', 'accountant', 'waste_recycler', 'ngo_partner'].includes(user.role)) return true;
   if (user.role === 'client_user' && inv.clientId) {
     const [c] = await db.select({ portal: t.clients.portalUserId }).from(t.clients).where(eq(t.clients.id, inv.clientId));
     return c?.portal === user.id;
@@ -62,6 +62,7 @@ export async function startMpesaPayment(user: SessionUser, raw: z.input<typeof s
   const [inv] = await db.select().from(t.invoices).where(eq(t.invoices.id, i.invoiceId));
   if (!inv || !(await mayPay(user, inv))) throw new UserError('You cannot pay this invoice.');
   if (inv.status === 'void') throw new UserError('This invoice has been voided.');
+  if (inv.status === 'draft' || inv.status === 'discarded') throw new UserError('This invoice has not been sent yet, so it cannot be paid.');
   const owed = r2(inv.total - inv.amountPaid);
   if (owed < 1) throw new UserError('This invoice is already paid.');
   // Daraja takes whole shillings. Rounding up never leaves the invoice a few cents short; the invoice is only credited what it still owes.
