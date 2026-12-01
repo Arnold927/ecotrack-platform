@@ -6,6 +6,9 @@ import { ROLE_LABEL } from '@/server/rbac';
 import { setupDetails, twoFactorStatus } from '@/server/auth/two-factor';
 import { TwoFactorPanel } from '@/components/two-factor-panel';
 import { roleRecommendsTwoFactor } from '@/server/auth/two-factor-policy';
+import { can } from '@/server/rbac';
+import { emailPreference } from '@/server/env/alerts';
+import { setAlertEmailsAction } from '@/app/actions/environment';
 
 export const metadata = { title: 'Your account' };
 
@@ -14,6 +17,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const u = await requireUser();
   const tf = await twoFactorStatus(u.id);
   const setup = tf.enabled ? null : await setupDetails(u.id);
+  // Only people who manage a business's environmental records are sent the reminders, so only they see the switch.
+  const manages = can(u.role, 'env:write') && !!u.orgId && u.orgType !== 'consultant';
+  const emailOn = manages ? await emailPreference(u.id) : false;
   return (
     <>
       <PageHeader title="Your account" />
@@ -26,6 +32,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <h2 className="mb-3 text-xl">Change password</h2>
           <QuickForm action={changePasswordAction} cols={1} submit="Change password" pending="Changing" fields={[{ name: 'current', label: 'Current password', type: 'password' }, { name: 'next', label: 'New password', type: 'password', hint: 'At least 10 characters, with letters and numbers.' }, { name: 'confirm', label: 'New password again', type: 'password' }]} />
         </Panel>
+        {manages && (
+          <Panel className="md:col-span-2">
+            <h2 className="mb-1 text-xl">Email reminders</h2>
+            <p className="mb-3 text-sm text-muted">Once a day, if something new needs attention for {u.orgName}, such as a permit about to expire, an overdue corrective action, a meter that has gone quiet or a handover nobody has confirmed, you are sent one email listing it. Each item is emailed once. The same list is always on your environment page.</p>
+            <QuickForm action={setAlertEmailsAction} cols={1} submit="Save" pending="Saving" resetOnSuccess={false} fields={[{ name: 'on', label: `Email me these reminders at ${u.email}`, type: 'checkbox', value: emailOn ? 'true' : '' }]} />
+          </Panel>
+        )}
         <Panel className="md:col-span-2">
           <h2 className="mb-3 text-xl">Two-step sign-in</h2>
           <TwoFactorPanel enabled={tf.enabled} since={tf.since ? tf.since.toISOString() : null} recoveryLeft={tf.recoveryLeft} required={tf.required} recommended={roleRecommendsTwoFactor(u.role)} setup={setup} roleLabel={ROLE_LABEL[u.role]} justUsedRecovery={sp.recovery === 'used'} />

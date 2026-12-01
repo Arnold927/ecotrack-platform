@@ -78,6 +78,13 @@
       "when": 1796143973438,
       "tag": "0010_environment_assurance",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796148373547,
+      "tag": "0011_alert_emails",
+      "breakpoints": true
     }
   ]
 }

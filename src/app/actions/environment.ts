@@ -20,6 +20,7 @@ import { confirmHandover, confirmInput, createHandover, deleteHandover, disputeH
 import { approveInput, approveReport, verifyInput, verifyReport } from '@/server/env/signoff';
 import { actionInput, actionStatusInput, createAction, createDocument, createObligation, createReadiness, createRisk, deleteAction, deleteDocument, deleteReadiness, deleteRisk, documentInput, newDocumentVersion, newVersionInput, obligationInput, readinessInput, renewInput, renewObligation, retireObligation, reviewObligation, riskInput, riskStatusInput, setActionStatus, setRiskStatus } from '@/server/env/register';
 import { saveBranding } from '@/server/env/branding';
+import { setEmailPreference } from '@/server/env/alerts';
 import { homeFor } from '@/lib/nav';
 
 const me = (u: SessionUser | null) => u!;
@@ -126,6 +127,17 @@ export const deleteReadinessAction = formAction({ perm: 'env:write', schema: id,
 export const createActionAction = formAction({ perm: 'env:write', schema: actionInput, async run(i, u) { await createAction(me(u), await org(u), i); touch(); return { message: 'Corrective action added.' }; } });
 export const setActionStatusAction = formAction({ perm: 'env:write', schema: actionStatusInput, async run(i, u) { await setActionStatus(me(u), await org(u), i); touch(); return { message: 'Updated.' }; } });
 export const deleteActionAction = formAction({ perm: 'env:write', schema: id, async run(i, u) { await deleteAction(me(u), await org(u), i.id); touch(); return { message: 'Removed.' }; } });
+
+// ------------------------------------------------------------------ reminder emails (each person's own choice)
+export const setAlertEmailsAction = formAction({
+  perm: 'env:write', schema: z.object({ on: z.string().optional() }),
+  async run(i, u) {
+    const on = i.on === 'true';
+    await setEmailPreference(me(u), on);
+    revalidatePath('/account');
+    return { message: on ? 'Reminder emails are on.' : 'Reminder emails are off. The list on your environment page is unchanged.' };
+  },
+});
 
 // ------------------------------------------------------------------ report branding (consultancy)
 export const saveBrandingAction = formAction({

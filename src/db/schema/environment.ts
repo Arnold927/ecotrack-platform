@@ -344,6 +344,8 @@ export const envAlertLog = pgTable('env_alert_log', {
   id: id(),
   orgId: uuid('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
   alertKey: text('alert_key').notNull(),
+  /** When the item went out in an email digest. Empty until then, so a failed send is tried again the next day. */
+  emailedAt: tstz('emailed_at'),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('env_alert_uq').on(t.orgId, t.alertKey)]);
 

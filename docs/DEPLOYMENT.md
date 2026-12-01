@@ -127,13 +127,15 @@ The first time anyone opens the trend for an organisation, the past 12 weeks are
 
 ## Environmental alerts
 
-Permits about to expire, overdue corrective actions and reviews, quiet meters and unconfirmed handovers are sent to each organisation as notifications by one daily job. Each item is sent once; running it twice in a day sends nothing the second time.
+Permits about to expire, overdue corrective actions and reviews, quiet meters and unconfirmed handovers are sent by one daily job, in two ways: as a notification in the app, and as one email digest per person who manages the organisation's environmental records (each person can switch their own off under **Your account**). Each item is sent once; running the job twice in a day sends nothing the second time, and an email that failed is tried again the next day.
 
 ```
 45 3 * * *  cd /path/to/ecotrack && docker compose exec -T app npm run env:alerts
 ```
 
-On Render's free tier use a scheduled GitHub Actions workflow in the same way as the other nightly jobs. The dashboard's *Needs attention* list is always current whether or not the job runs; the job only adds the notification.
+**The emails need a mail server.** Set one up under **Administration → Integrations** (or the `SMTP_*` settings) before relying on them. Without one, the digest is only recorded in the message outbox. Set `APP_URL` too, because the links in the email start with it.
+
+On Render's free tier use a scheduled GitHub Actions workflow in the same way as the other nightly jobs. The dashboard's *Needs attention* list is always current whether or not the job runs; the job only adds the notification and the email.
 
 ## Scheduled environmental reports
 
@@ -152,7 +154,7 @@ Evidence files are stored in the database (up to 5 MB each), so the daily databa
 1. Take a backup first.
 2. Get the new code, then `docker compose up -d --build`. Migrations run on start.
 3. Open `/api/health`, sign in, check a few pages.
-4. Migrations only go forward. Migration 0010 adds two enum values (`verifier` for organisation type and role) and new tables; it does not change existing rows, and existing entries become *measured*, existing links and codes *write*. To go back, restore the backup into the database and run the old version.
+4. Migrations only go forward. Migrations 0010 and 0011 add two enum values (`verifier` for organisation type and role), new tables and two columns (`users.env_alert_emails`, on for everyone, and `env_alert_log.emailed_at`); they do not change existing rows, and existing entries become *measured*, existing links and codes *write*. To go back, restore the backup into the database and run the old version.
 
 ## Getting back in
 

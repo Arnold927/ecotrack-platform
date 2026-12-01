@@ -84,7 +84,20 @@ Habitat areas with condition (good, fair, poor) and optional coordinates; specie
 
 One list, `attentionItems`, feeds the dashboard and the daily job. It covers: permits and requirements that are expired or expire within 30 days, requirements overdue for review, documents overdue for review, training and drills past their next date, risks overdue for review, corrective actions and audit findings past their date, quiet meters, and handovers waiting more than 14 days for a receiver.
 
-`npm run env:alerts` (run it daily, see `docs/DEPLOYMENT.md`) sends each item to the organisation **once** as an in-app notification. Each item has a key that includes the date it is about, so a renewed permit is announced again for its new expiry and a repeat run the same day sends nothing. The platform sends notifications in the app, not by SMS or email.
+`npm run env:alerts` (run it daily, see `docs/DEPLOYMENT.md`) does two things:
+
+1. **In the app.** Each item is sent once to the organisation as a notification. Each item has a key that includes the date it is about, so a renewed permit is announced again for its new expiry and a repeat run the same day sends nothing.
+2. **By email.** Items that have not yet been emailed go out in **one digest per person**, to each active person in the organisation who manages its environmental records (`env_manager` and `administrator`). The email lists what needs action now first, then what is coming up, each with its link, and never repeats an item already emailed. A consultancy or verifier is not written to, because the alerts are about the client's own records.
+
+Each person controls their own emails under **Your account → Email reminders** (on by default). Switching it off stops that person's emails only. The in-app list and everyone else's emails are unchanged, and the change is in the audit trail.
+
+How sending behaves:
+
+- An item is marked as emailed only once at least one message is accepted. If every send fails (mail server down, wrong login), the items go out in the next day's digest. If one person's address is refused and another's accepted, the item counts as emailed and the refused person misses it; the failure is in the outbox.
+- If nobody can be written to (everyone switched the emails off), nothing is marked, so a person who switches the emails on later still hears about what is still outstanding.
+- The first run after upgrading to migration 0011 emails the items that are **still outstanding** and were announced in the app before, once.
+- With no mail server connected, nothing leaves the platform: the digest is recorded in the message outbox as *logged* and the items count as emailed. Connect SMTP under **Administration → Integrations** first.
+- A long list is cut at 20 items with a count of the rest. There is no SMS channel for these reminders.
 
 ## Prepared, approved, verified
 
@@ -107,7 +120,7 @@ Four report kinds (environmental performance, carbon footprint, biodiversity, ma
 - Handovers against a real collector's or recycler's workflow, and the link to manifests and processing batches beyond the seeded and tested cases.
 - Any real verifier's view of the sign-off screens. The flow is covered by tests; whether it satisfies an assurance provider is not known.
 - The CSV import with a real consultancy's spreadsheets (the template and the rules are tested; real files are messier).
-- Alerts over time: the daily job is tested for once-only sending, but not run for weeks against real data.
+- Alerts over time: the daily job is tested for once-only sending and retry, but not run for weeks against real data. Digest emails were tested against a stand-in sender and the outbox, not a real mail server or inbox, so check how they look and where they land (spam folders) before relying on them.
 - The biodiversity map's background tiles in the build environment (it has no outside network); the markers and legend were checked.
 - Real utility meters, data loggers or sub-metering hardware (only the HTTP endpoint, against simulated calls).
 - Any emission factor against an official source (see above).

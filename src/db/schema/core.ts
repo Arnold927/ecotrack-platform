@@ -45,6 +45,8 @@ export const users = pgTable('users', {
   totpEnabledAt: tstz('totp_enabled_at'),
   totpLastStep: integer('totp_last_step'),
   recoveryCodes: jsonb('recovery_codes').$type<string[]>().notNull().default([]),
+  /** Whether this person is emailed the daily digest of environmental reminders for their organisation. On unless they turn it off. */
+  envAlertEmails: boolean('env_alert_emails').notNull().default(true),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('user_email_uq').on(t.email), index('user_org_idx').on(t.orgId)]);
 

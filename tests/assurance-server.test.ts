@@ -9,7 +9,8 @@ import { createMeter, createSite, listEntries, recordEntry } from '@/server/env/
 import { importEntries, importTemplate } from '@/server/env/import';
 import { confirmHandover, createHandover, disputeHandover, listHandovers, receiverQueue, traceSummary } from '@/server/env/handovers';
 import { approveReport, publicAssurance, signoffsFor, verificationQueue, verifyReport } from '@/server/env/signoff';
-import { attentionItems, runEnvAlerts } from '@/server/env/alerts';
+import { attentionItems, DIGEST_MAX_ITEMS, digestEmail, emailOrgAlerts, emailPreference, runEnvAlerts, setEmailPreference } from '@/server/env/alerts';
+import type { Email } from '@/server/integrations/email';
 import { createAction, createDocument, createObligation, createReadiness, createRisk, registers, renewObligation } from '@/server/env/register';
 import { getBranding, saveBranding } from '@/server/env/branding';
 import { attachEvidence, listEvidence } from '@/server/env/evidence';
@@ -275,5 +276,100 @@ describe('habitats on a map, files on records, and the full footprint', () => {
     expect(r.footprint.missingFactor).toEqual([]);
     expect(r.footprint.byScope[1]).toBeCloseTo(2860, 6);
     expect(r.footprint.byScope[3]).toBeCloseTo(110, 6);
+  });
+});
+
+describe('emailed reminders', () => {
+  const taken = (box: Email[]) => async (m: Email) => { box.push(m); return { id: 'x', status: 'sent' as const }; };
+
+  it('emails each new item once, to the people who manage the records, and not again', async () => {
+    const { manager, orgId } = await freshClient('Digest client');
+    // A second manager who has switched the emails off, and a colleague without environmental duties, are not written to.
+    await db.insert(t.users).values({ email: `off-${orgId.slice(0, 8)}@ecotrack.test`, name: 'Opted Out', role: 'env_manager', orgId, passwordHash: await hashPassword('x'.repeat(12)), envAlertEmails: false });
+    await db.insert(t.users).values({ email: `col-${orgId.slice(0, 8)}@ecotrack.test`, name: 'Collector', role: 'waste_collector', orgId, passwordHash: await hashPassword('x'.repeat(12)) });
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Effluent discharge licence', expiresOn: day(12) });
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Old licence', expiresOn: day(-3) });
+    await runEnvAlerts();
+    const box: Email[] = [];
+    const r = await emailOrgAlerts(orgId, undefined, undefined, taken(box));
+    expect(r).toMatchObject({ items: 2, recipients: 1, delivered: 1, failed: 0 });
+    expect(box).toHaveLength(1);
+    expect(box[0].to).toBe(manager.email);
+    expect(box[0].subject).toBe('Digest client: 2 environmental items need attention');
+    expect(box[0].text).toMatch(/Hello Digest/);
+    expect(box[0].text.indexOf('Needs action now')).toBeLessThan(box[0].text.indexOf('Coming up or worth a look'));
+    expect(box[0].text).toContain('Old licence has expired');
+    expect(box[0].text).toMatch(/Effluent discharge licence expires on/);
+    expect(box[0].text).toContain('/ems/legal');
+    expect(box[0].text).toContain('/account');
+    // Nothing new, nothing sent.
+    const again: Email[] = [];
+    expect(await emailOrgAlerts(orgId, undefined, undefined, taken(again))).toMatchObject({ items: 0, delivered: 0 });
+    expect(again).toHaveLength(0);
+    // A later item goes out alone, and the in-app notification was never replaced by the email.
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Air licence', expiresOn: day(5) });
+    await runEnvAlerts();
+    const next: Email[] = [];
+    await emailOrgAlerts(orgId, undefined, undefined, taken(next));
+    expect(next).toHaveLength(1);
+    expect(next[0].subject).toBe('Digest client: 1 environmental item needs attention');
+    expect(next[0].text).toContain('Air licence expires on'); expect(next[0].text).not.toContain('Old licence');
+    expect((await db.select().from(t.notifications).where(eq(t.notifications.orgId, orgId))).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('tries again the next day when every send fails, and marks the items only once one is accepted', async () => {
+    const { manager, orgId } = await freshClient('Retry client');
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Borehole permit', expiresOn: day(-1) });
+    await runEnvAlerts();
+    const down = async () => ({ id: 'x', status: 'failed' as const, error: 'the mail server did not answer in time' });
+    expect(await emailOrgAlerts(orgId, undefined, undefined, down)).toMatchObject({ items: 1, recipients: 1, delivered: 0, failed: 1 });
+    const box: Email[] = [];
+    expect(await emailOrgAlerts(orgId, undefined, undefined, taken(box))).toMatchObject({ items: 1, delivered: 1 });
+    expect(box[0].text).toContain('Borehole permit has expired');
+    expect(await emailOrgAlerts(orgId, undefined, undefined, taken([]))).toMatchObject({ items: 0 });
+  });
+
+  it('lets each person switch their own emails off and on without touching anyone else or the in-app list', async () => {
+    const { manager, orgId } = await freshClient('Opt-out client');
+    expect(await emailPreference(manager.id)).toBe(true);
+    await setEmailPreference(manager, false);
+    expect(await emailPreference(manager.id)).toBe(false);
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Waste licence', expiresOn: day(-2) });
+    await runEnvAlerts();
+    const none: Email[] = [];
+    // Nobody to write to: nothing is sent and nothing is marked, so the item is still waiting.
+    expect(await emailOrgAlerts(orgId, undefined, undefined, taken(none))).toMatchObject({ items: 1, recipients: 0, delivered: 0 });
+    expect(none).toHaveLength(0);
+    expect((await attentionItems(orgId)).some((i) => i.title === 'Waste licence has expired')).toBe(true);
+    await setEmailPreference(manager, true);
+    const box: Email[] = [];
+    expect(await emailOrgAlerts(orgId, undefined, undefined, taken(box))).toMatchObject({ items: 1, delivered: 1 });
+    expect(box[0].to).toBe(manager.email);
+    const log = await db.select().from(t.auditLog).where(eq(t.auditLog.userId, manager.id));
+    expect(log.map((l) => l.action)).toEqual(expect.arrayContaining(['env.alert_emails_off', 'env.alert_emails_on']));
+    await expect(setEmailPreference(await as('funder@ecotrack.test'), false)).rejects.toThrow();
+  });
+
+  it('writes the real message to the outbox when no mail server is connected', async () => {
+    const { manager, orgId } = await freshClient('Outbox client');
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Stack emission licence', expiresOn: day(-4) });
+    await runEnvAlerts();
+    const r = await emailOrgAlerts(orgId);
+    expect(r).toMatchObject({ items: 1, delivered: 1 });
+    const rows = await db.select().from(t.messageOutbox).where(eq(t.messageOutbox.toAddress, manager.email));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ channel: 'email', status: 'logged' });
+    expect(rows[0].body).toContain('Stack emission licence has expired');
+  });
+
+  it('keeps the email short for a long list and reads correctly for one item', () => {
+    const many = Array.from({ length: DIGEST_MAX_ITEMS + 5 }, (_, i) => ({ key: `k${i}`, tone: 'warn' as const, title: `Item ${i}`, detail: 'Detail', href: '/ems/legal' }));
+    const long = digestEmail({ org: 'Org', name: 'Joyce Wambui', items: many, baseUrl: 'https://app.example' });
+    expect(long.subject).toBe(`Org: ${many.length} environmental items need attention`);
+    expect(long.text).toContain('Hello Joyce,'); expect(long.text).toContain('And 5 more.');
+    expect(long.text).toContain('https://app.example/ems/legal');
+    expect(long.text).not.toContain(`Item ${DIGEST_MAX_ITEMS + 1}\n`);
+    const one = digestEmail({ org: 'Org', name: '', items: [many[0]], baseUrl: 'https://app.example' });
+    expect(one.text).toContain('Hello there,'); expect(one.text).toContain('One environmental item needs attention at Org. You have not been emailed about it before.');
   });
 });
