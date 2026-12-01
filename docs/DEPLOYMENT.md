@@ -28,6 +28,8 @@ Put them in a file called `.env` next to `docker-compose.yml`. Never commit it.
 | `MPESA_*`, `AT_*`, `SMTP_*`, `ANTHROPIC_*` | as needed | See `.env.example`. Administrators can also enter these under **Integrations** in the app, and those win. |
 | `DB_POOL_MAX` | no | Database connections per app instance. Default is fine for a pilot. |
 
+In production, without M-Pesa credentials the invoice page and the client portal do not offer a payment prompt (a note explains that M-Pesa is not switched on); the "simulate payment" buttons exist only outside production.
+
 ## First deployment
 
 1. Copy the project to the server and create `.env` as above.
@@ -134,6 +136,8 @@ Permits about to expire, overdue corrective actions and reviews, quiet meters an
 ```
 
 **The emails need a mail server.** Set one up under **Administration → Integrations** (or the `SMTP_*` settings) before relying on them. Without one, the digest is only recorded in the message outbox. Set `APP_URL` too, because the links in the email start with it. **The texts need an SMS provider** under the same page (Africa's Talking) and cost SMS credit; without one they are only recorded in the outbox.
+
+The same job also sends **vehicle paper reminders**: for each active vehicle, the NEMA transport permit, inspection and insurance dates are checked, and the organisation is notified once when one expires within 30 days and again, once, when it has expired. Renewing a paper to a new date starts a fresh cycle. These appear in the app only (bell, linked to **Fleet**); a vehicle whose NEMA permit has expired is also blocked from dispatch on manifests.
 
 On Render's free tier use a scheduled GitHub Actions workflow in the same way as the other nightly jobs. The dashboard's *Needs attention* list is always current whether or not the job runs; the job only adds the notification and the email.
 

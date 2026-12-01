@@ -68,6 +68,8 @@ export const PERMISSIONS = {
   'clients:read': ['administrator', 'client_manager', 'accountant', 'platform_admin'],
   'clients:write': ['administrator', 'client_manager', 'platform_admin'],
   'fleet:read': ['administrator', 'fleet_manager', 'municipality', 'platform_admin'],
+  /** Open the Routes screens. Fleet managers see every route; a collector sees, starts and works through only the routes assigned to them. */
+  'routes:read': ['administrator', 'fleet_manager', 'municipality', 'platform_admin', 'waste_collector'],
   'fleet:write': ['administrator', 'fleet_manager', 'platform_admin'],
   'hr:read': ['administrator', 'fleet_manager', 'accountant', 'platform_admin'],
   'hr:write': ['administrator', 'accountant', 'platform_admin'],

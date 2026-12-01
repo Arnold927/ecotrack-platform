@@ -12,7 +12,7 @@ import Link from 'next/link';
 export const metadata = { title: 'Routes' };
 
 export default async function RoutesPage() {
-  const u = await requireCan('fleet:read');
+  const u = await requireCan('routes:read');
   const [d, mine] = await Promise.all([routesOverview(u), myRoutes(u)]);
   const today = new Date().toISOString().slice(0, 10);
   const canWrite = can(u.role, 'fleet:write');

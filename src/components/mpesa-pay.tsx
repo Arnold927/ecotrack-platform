@@ -10,7 +10,7 @@ import type { ActionState } from '@/server/action';
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
 /** Pay an invoice by M-Pesa prompt. Without Safaricom credentials the payment is simulated and can be approved or cancelled here. */
-export function MpesaPay({ invoiceId, owed, defaultPhone, start, simulate, check, canSimulate }: { invoiceId: string; owed: string; defaultPhone?: string; start: Action; simulate: Action; check: Action; canSimulate: boolean }) {
+export function MpesaPay({ invoiceId, owed, defaultPhone, start, simulate, check, canSimulate, unavailable }: { invoiceId: string; owed: string; defaultPhone?: string; start: Action; simulate: Action; check: Action; canSimulate: boolean; unavailable?: string }) {
   const [pending, setPending] = React.useState<{ paymentId: string; mode: string } | null>(null);
   const router = useRouter();
   const [note, setNote] = React.useState<string | null>(null);
@@ -36,6 +36,7 @@ export function MpesaPay({ invoiceId, owed, defaultPhone, start, simulate, check
     const id = setInterval(() => { if (++n > 12) clearInterval(id); else void ask(true); }, 7000);
     return () => clearInterval(id);
   }, [pending, ask]);
+  if (unavailable) return <p className="rounded-md border border-line bg-sunken/60 p-3 text-sm text-muted">{unavailable}</p>;
   return (
     <div className="grid gap-3">
       <ActionForm inlineError action={start} className="sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" onSuccess={(s) => { const d = s.data as { paymentId?: string; mode?: string } | undefined; if (d?.paymentId) setPending({ paymentId: d.paymentId, mode: d.mode ?? 'live' }); }}>

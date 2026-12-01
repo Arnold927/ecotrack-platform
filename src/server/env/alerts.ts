@@ -28,6 +28,8 @@ export type Attention = {
 /** A permit or requirement this close to its expiry date is urgent even though it has not lapsed yet. */
 export const URGENT_EXPIRY_DAYS = 7;
 
+/** Cuts a long description at a word, so an alert never ends mid-word. */
+const clip = (x: string, n = 80) => (x.length > n ? x.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : x);
 const fmt = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export async function attentionItems(orgId: string, today = todayStr(), now = new Date()): Promise<Attention[]> {
@@ -56,8 +58,8 @@ export async function attentionItems(orgId: string, today = todayStr(), now = ne
   for (const r of readiness) { const k = `${r.kind}:${r.title.toLowerCase()}`; const c = latest.get(k); if (!c || r.heldOn > c.heldOn) latest.set(k, r); }
   for (const r of latest.values()) if (dueState(r.nextDueOn, today, 0) === 'overdue') push({ key: `rdy:${r.id}:${r.nextDueOn}`, tone: 'warn', title: `${r.kind === 'drill' ? 'Drill' : 'Training'} due: ${r.title}`, detail: `It was due on ${fmt(r.nextDueOn!)}.`, href: '/ems/readiness' });
   for (const r of risks) if (dueState(r.reviewOn, today, 0) === 'overdue') push({ key: `risk:${r.id}:${r.reviewOn}`, tone: 'warn', title: `Review the ${r.kind}: ${r.title}`, detail: `It was due for review on ${fmt(r.reviewOn!)}.`, href: '/ems/risks' });
-  for (const a of actions) push({ key: `act:${a.id}:${a.dueOn}`, tone: 'danger', title: `Corrective action is overdue: ${a.description.slice(0, 80)}`, detail: `It was due on ${fmt(a.dueOn)}${a.owner ? `, owner ${a.owner}` : ''}.`, href: '/ems' });
-  for (const f of findings) push({ key: `fnd:${f.id}:${f.dueOn}`, tone: 'danger', title: `Audit finding is overdue: ${f.description.slice(0, 80)}`, detail: `It was due on ${fmt(f.dueOn!)}.`, href: '/ems' });
+  for (const a of actions) push({ key: `act:${a.id}:${a.dueOn}`, tone: 'danger', title: `Corrective action is overdue: ${clip(a.description)}`, detail: `It was due on ${fmt(a.dueOn)}${a.owner ? `, owner ${a.owner}` : ''}.`, href: '/ems' });
+  for (const f of findings) push({ key: `fnd:${f.id}:${f.dueOn}`, tone: 'danger', title: `Audit finding is overdue: ${clip(f.description)}`, detail: `It was due on ${fmt(f.dueOn!)}.`, href: '/ems' });
   for (const m of meters) if (isQuiet(m.lastSeenAt, m.createdAt, now)) push({ key: `quiet:${m.id}:${(m.lastSeenAt ?? m.createdAt).toISOString().slice(0, 10)}`, tone: 'warn', title: `Meter ${m.code} has gone quiet`, detail: m.lastSeenAt ? `Last heard from on ${fmt(m.lastSeenAt.toISOString().slice(0, 10))}. Check the power, the connection or the key.` : 'It has never sent a reading. Check the device and the key.', href: '/environment/data' });
   for (const h of handovers) push({ key: `hov:${h.id}`, tone: 'warn', title: `${h.receiverName} has not confirmed a handover`, detail: `${Math.round(h.declaredKg)} kg on ${fmt(h.handedOn)} is still waiting. Ask them to confirm it.`, href: '/environment/handovers' });
   return out.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'danger' ? -1 : 1));
@@ -264,4 +266,34 @@ export async function setSmsSettings(user: SessionUser, p: { phone: string; on: 
   await db.update(t.users).set({ phone, envAlertSms: p.on }).where(eq(t.users.id, user.id));
   if ((before.phone ?? null) !== phone) await audit({ orgId: user.orgId, userId: user.id, action: phone ? 'user.phone_set' : 'user.phone_removed', entity: 'user', entityId: user.id });
   if (before.on !== p.on) await audit({ orgId: user.orgId, userId: user.id, action: p.on ? 'env.alert_sms_on' : 'env.alert_sms_off', entity: 'user', entityId: user.id });
+}
+
+
+// ------------------------------------------------------------------ vehicle papers
+
+/** A vehicle's NEMA permit, inspection certificate or insurance is announced this many days before it runs out. */
+export const VEHICLE_PAPER_DAYS = 30;
+
+/**
+ * Tells each collection company, once per paper and expiry date, that a vehicle's permit, inspection certificate or insurance has run out
+ * or is about to. The Overview already lists them for anyone who looks; this puts one in the bell so it is seen without looking.
+ * Reuses the alert log, so a renewed paper (a new date) is announced again and a repeat run the same day sends nothing.
+ */
+export async function runFleetAlerts(today = todayStr()): Promise<number> {
+  const limit = new Date(new Date(today + 'T00:00:00Z').getTime() + VEHICLE_PAPER_DAYS * 864e5).toISOString().slice(0, 10);
+  const vehicles = await db.select({ id: t.vehicles.id, orgId: t.vehicles.orgId, reg: t.vehicles.reg, nema: t.vehicles.nemaPermitExpiry, insp: t.vehicles.inspectionExpiry, ins: t.vehicles.insuranceExpiry })
+    .from(t.vehicles).innerJoin(t.organizations, eq(t.organizations.id, t.vehicles.orgId)).where(and(eq(t.vehicles.status, 'active'), eq(t.organizations.status, 'active')));
+  let sent = 0;
+  for (const v of vehicles) {
+    const papers = [['NEMA permit', 'nema', v.nema], ['Inspection certificate', 'insp', v.insp], ['Insurance', 'ins', v.ins]] as const;
+    for (const [what, k, date] of papers) {
+      if (!date || date > limit) continue;
+      const gone = date < today;
+      const [fresh] = await db.insert(t.envAlertLog).values({ orgId: v.orgId, alertKey: `veh:${v.id}:${k}:${date}:${gone ? 'out' : 'soon'}` }).onConflictDoNothing().returning({ id: t.envAlertLog.id });
+      if (!fresh) continue;
+      await notify({ orgId: v.orgId, title: `${v.reg}: ${what} ${gone ? 'has expired' : `expires on ${fmt(date)}`}`, body: gone ? 'This vehicle cannot be dispatched until it is renewed.' : 'Renew it before it runs out.', href: '/fleet', kind: 'fleet' });
+      sent++;
+    }
+  }
+  return sent;
 }

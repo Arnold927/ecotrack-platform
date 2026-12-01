@@ -51,7 +51,7 @@ export function TrendArea({ data, name, unit, height = 220, color = 'hsl(var(--p
         <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="hsl(var(--line))" />
           <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={{ stroke: 'hsl(var(--line-strong))' }} interval="preserveStartEnd" />
-          <YAxis tick={tick} tickLine={false} axisLine={false} width={48} />
+          <YAxis tick={tick} tickLine={false} axisLine={false} width={48} tickFormatter={(v) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(v))} />
           <Tooltip formatter={(v) => [`${Math.round(Number(v)).toLocaleString('en-KE')} ${unit}`, name]} contentStyle={{ background: 'hsl(var(--surface))', border: '1px solid hsl(var(--line))', borderRadius: 6 }} />
           <Area type="monotone" dataKey="value" stroke={color} strokeWidth={2} fill={color} fillOpacity={0.12} dot={false} activeDot={{ r: 5, stroke: 'hsl(var(--surface))', strokeWidth: 2 }} />
         </AreaChart>

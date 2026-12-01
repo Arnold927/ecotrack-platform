@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireCan } from '@/server/auth/session';
 import { financeSummary, monthlyRevenue } from '@/server/finance/reports';
 import { PageHeader, Ledger, Section, Panel } from '@/components/page';
+import { unbilledClients } from '@/server/business/clients';
 import { TrendArea } from '@/components/charts';
 import { AttentionList, type Attention } from '@/components/attention';
 import { fmtKes } from '@/lib/utils';
@@ -29,6 +30,8 @@ export default async function FinancePage() {
   const [{ overdue }] = await db.select({ overdue: sql<number>`count(*)::int` }).from(t.invoices).where(and(eq(t.invoices.orgId, u.orgId ?? ''), sql`${t.invoices.status} in ('sent','partially_paid')`, sql`${t.invoices.dueDate} < current_date`));
   const [{ waiting }] = await db.select({ waiting: sql<number>`count(*)::int` }).from(t.bills).where(and(eq(t.bills.orgId, u.orgId ?? ''), sql`${t.bills.status} in ('pending','approved_l1')`));
   const items: Attention[] = [];
+  const unbilled = u.orgId ? await unbilledClients(u.orgId) : { period: '', n: 0 };
+  if (unbilled.n) items.push({ title: `Billing for ${new Date(unbilled.period + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })} has not been run`, detail: `${unbilled.n} client${unbilled.n === 1 ? '' : 's'} on a monthly plan ${unbilled.n === 1 ? 'has' : 'have'} no invoice for it yet. Run monthly billing from Clients.`, href: '/clients', tone: 'info' });
   if (overdue) items.push({ title: `${overdue} overdue invoice${overdue === 1 ? '' : 's'}`, detail: 'Send reminders or follow up with the client.', href: '/finance/invoices', tone: 'warn' });
   if (waiting) items.push({ title: `${waiting} bill${waiting === 1 ? '' : 's'} waiting for approval`, href: '/finance/bills', tone: 'info' });
   return (
@@ -36,7 +39,7 @@ export default async function FinancePage() {
       <PageHeader title="Finance" description="Every invoice, payment and bill posts to a double-entry ledger, so these figures always agree with the books." actions={<Link className="text-sm text-primary underline dark:text-ink" href="/finance/ledger">Open the ledger</Link>} />
       <Ledger items={[{ label: 'Cash and M-Pesa', value: fmtKes(s.cash) }, { label: 'Owed to you', value: fmtKes(s.receivable), tone: 'primary' }, { label: 'Bills to pay', value: fmtKes(s.billsDue), note: `${s.billsOpen} open` }, { label: s.profit >= 0 ? 'Profit to date' : 'Loss to date', value: fmtKes(Math.abs(s.profit)), tone: s.profit >= 0 ? 'ok' : 'danger' }]} />
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Panel><h2 className="mb-3 text-xl">Income by month</h2>{months.some((m) => m.income > 0) ? <TrendArea data={months.filter((m) => m.income > 0 || m.expense > 0).map((m) => ({ label: m.m, value: m.income }))} name="Income" unit="KES" /> : <p className="py-10 text-center text-sm text-muted">No income posted yet.</p>}</Panel>
+        <Panel><h2 className="mb-3 text-xl">Income by month</h2>{months.some((m) => m.income > 0) ? <TrendArea data={months.filter((m) => m.income > 0 || m.expense > 0).map((m) => ({ label: new Date(m.m + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' }), value: m.income }))} name="Income" unit="KES" /> : <p className="py-10 text-center text-sm text-muted">No income posted yet.</p>}</Panel>
         <Panel><h2 className="mb-3 text-xl">Needs attention</h2><AttentionList items={items} empty="Invoices and bills are up to date." /></Panel>
       </div>
       <Section title="Who owes you" description="Unpaid invoices grouped by how late they are.">

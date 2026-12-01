@@ -244,7 +244,9 @@ export async function journalList(u: SessionUser, sp: SearchParams, o: RunOpts =
     db.select({ n: sql<number>`count(*)::int` }).from(e).where(scope),
     db.selectDistinct({ s: e.source }).from(e).where(scope),
   ]);
-  return { rows, params: p, state: state(p, JOURNAL_SPEC, { total: n.n, unfiltered: un.n, dateLabel: 'Entry date', options: { source: opts(sources.map((s) => s.s).sort()) } }, 'journal') } satisfies ListPage<Row>;
+  // The stored source is a code such as payroll_payment; people read "Payroll payment".
+  const say = (x: string) => { const w = x.replace(/_/g, ' '); return w.charAt(0).toUpperCase() + w.slice(1); };
+  return { rows: o.all ? rows : rows.map((r) => ({ ...r, source: say(r.source) })), params: p, state: state(p, JOURNAL_SPEC, { total: n.n, unfiltered: un.n, dateLabel: 'Entry date', options: { source: sources.map((s) => s.s).sort().map((value) => ({ value, label: say(value) })) } }, 'journal') } satisfies ListPage<Row>;
 }
 
 /* ───────────────────────── audit trail ───────────────────────── */

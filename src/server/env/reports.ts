@@ -1,4 +1,5 @@
 import 'server-only';
+import { fmtDate } from '@/lib/utils';
 import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { db, t } from '@/db';
 import { audit } from '../audit';
@@ -188,7 +189,7 @@ export async function runScheduledReports(today = todayStr(), saveReport: (a: { 
     if (s.lastPeriodEnd && s.lastPeriodEnd >= p.to) continue;
     await saveReport({ orgId: s.orgId, userId: s.createdBy, kind: s.kind, from: p.from, to: p.to });
     await db.update(t.reportSchedules).set({ lastPeriodEnd: p.to, lastRunAt: new Date() }).where(eq(t.reportSchedules.id, s.id));
-    await notify({ orgId: s.orgId, title: `${ENV_REPORTS[s.kind].title} for ${p.from} to ${p.to} is ready`, href: '/reports', kind: 'report' });
+    await notify({ orgId: s.orgId, title: `${ENV_REPORTS[s.kind].title} for ${fmtDate(p.from)} to ${fmtDate(p.to)} is ready`, href: '/reports', kind: 'report' });
     made++;
   }
   return made;

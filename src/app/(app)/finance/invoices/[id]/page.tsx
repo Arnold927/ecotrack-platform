@@ -10,6 +10,7 @@ import { Qr } from '@/components/qr';
 import { FormDialog, QuickForm } from '@/components/quick-form';
 import { MpesaPay } from '@/components/mpesa-pay';
 import { recordPaymentAction } from '@/app/actions/epr';
+import { mpesaReady, MPESA_OFF } from '@/server/integrations/mpesa';
 import { simulateMpesaAction, startMpesaAction, checkMpesaAction, voidInvoiceAction } from '@/app/actions/business';
 import { fmtDate, fmtDateTime, fmtKes } from '@/lib/utils';
 
@@ -44,12 +45,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               <tr className="border-t-2 border-ink/80 font-bold"><td colSpan={3} className="px-4 py-2.5 text-right">Total</td><td className="num px-4 py-2.5 text-right">{fmtKes(inv.total)}</td></tr></tbody></table></ScrollX>
         </Panel>
         <Panel className="grid content-start justify-items-start gap-3"><Qr value={`${base}/verify/${inv.verifyToken}`} size={120} /><p className="text-sm text-muted">Anyone with this code can check the invoice is genuine and whether it has been paid.</p>
-          <KeyValue cols={1} items={[{ label: 'Issued', value: fmtDate(inv.issueDate) }, { label: 'Type', value: inv.kind.replace('_', ' ') }, ...(client ? [{ label: 'Client', value: <a className="underline" href={`/clients/${client.id}`}>{client.name}</a> }] : []), ...(inv.notes ? [{ label: 'Notes', value: inv.notes }] : [])]} /></Panel>
+          <KeyValue cols={1} items={[{ label: 'Issued', value: fmtDate(inv.issueDate) }, { label: 'Type', value: <span className="first-letter:uppercase">{inv.kind.replace('_', ' ')}</span> }, ...(client ? [{ label: 'Client', value: <a className="underline" href={`/clients/${client.id}`}>{client.name}</a> }] : []), ...(inv.notes ? [{ label: 'Notes', value: inv.notes }] : [])]} /></Panel>
       </div>
       {open && can(u.role, 'finance:write') && (
         <Section title="Receive payment">
           <div className="grid gap-6 lg:grid-cols-2">
-            <Panel><h3 className="mb-3 text-base">M-Pesa prompt</h3><MpesaPay invoiceId={inv.id} owed={fmtKes(owed)} defaultPhone={client?.contactPhone ?? ''} start={startMpesaAction} simulate={simulateMpesaAction} check={checkMpesaAction} canSimulate={process.env.NODE_ENV !== 'production'} /></Panel>
+            <Panel><h3 className="mb-3 text-base">M-Pesa prompt</h3><MpesaPay invoiceId={inv.id} owed={fmtKes(owed)} defaultPhone={client?.contactPhone ?? ''} start={startMpesaAction} simulate={simulateMpesaAction} check={checkMpesaAction} canSimulate={process.env.NODE_ENV !== 'production'} unavailable={(await mpesaReady(inv.orgId)) ? undefined : MPESA_OFF.replace('Pay to the paybill or till on the invoice, and the payment', 'Use "Record money already received" when a customer pays, and the payment')} /></Panel>
             <Panel><h3 className="mb-3 text-base">Record money already received</h3>
               <QuickForm action={recordPaymentAction} submit="Record payment" cols={2} fields={[{ name: 'invoiceId', label: 'Invoice', type: 'hidden', value: inv.id }, { name: 'amount', label: 'Amount (KES)', type: 'number', value: owed }, { name: 'method', label: 'Method', type: 'select', required: true, value: 'bank', options: [{ value: 'bank', label: 'Bank transfer' }, { value: 'mpesa', label: 'M-Pesa (already received)' }, { value: 'cash', label: 'Cash' }, { value: 'cheque', label: 'Cheque' }] }, { name: 'reference', label: 'Reference', span: 2 }]} /></Panel>
           </div>

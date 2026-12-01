@@ -1,4 +1,5 @@
 import 'server-only';
+import { fmtDate } from '@/lib/utils';
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, t } from '@/db';
@@ -48,8 +49,8 @@ async function chainSummary(u: SessionUser, from: Date, to: Date): Promise<Summa
   const m = and(gte(t.manifests.createdAt, from), lt(t.manifests.createdAt, to), chainScope(u, t.manifests.orgId));
   const [mf] = await db.select({ n: sql<number>`count(*)::int`, declared: sql<string>`coalesce(sum(${t.manifests.declaredKg}),0)`, received: sql<string>`coalesce(sum(${t.manifests.receivedKg}),0)`, disputed: sql<number>`count(*) filter (where ${t.manifests.status} = 'disputed')::int` }).from(t.manifests).where(m);
   out['Manifests issued'] = mf.n; out['Weight declared on manifests (kg)'] = r2(n(mf.declared)); out['Weight confirmed at weighbridge (kg)'] = r2(n(mf.received)); out['Manifests in dispute'] = mf.disputed;
-  const b = and(eq(t.processingBatches.status, 'verified'), gte(t.processingBatches.verifiedAt, from), lt(t.processingBatches.verifiedAt, to), ['funder', 'nema_officer', 'platform_admin', 'municipality'].includes(u.role) ? undefined : chainScope(u, t.processingBatches.orgId));
-  const [pb] = await db.select({ n: sql<number>`count(*)::int`, rec: sql<string>`coalesce(sum(${t.processingBatches.receivedKg}),0)`, out: sql<string>`coalesce(sum(${t.processingBatches.outputKg}),0)`, res: sql<string>`coalesce(sum(${t.processingBatches.residueKg}),0)`, co2: sql<string>`coalesce(sum(${t.processingBatches.co2eAvoidedKg}),0)` }).from(t.processingBatches).where(b);
+  const b = and(eq(t.processingBatches.status, 'verified'), gte(t.processingBatches.verifiedAt, from), lt(t.processingBatches.verifiedAt, to), ['funder', 'nema_officer', 'platform_admin', 'municipality'].includes(u.role) ? undefined : chainScope(u, t.processingBatches.orgId, t.manifests.orgId));
+  const [pb] = await db.select({ n: sql<number>`count(*)::int`, rec: sql<string>`coalesce(sum(${t.processingBatches.receivedKg}),0)`, out: sql<string>`coalesce(sum(${t.processingBatches.outputKg}),0)`, res: sql<string>`coalesce(sum(${t.processingBatches.residueKg}),0)`, co2: sql<string>`coalesce(sum(${t.processingBatches.co2eAvoidedKg}),0)` }).from(t.processingBatches).leftJoin(t.manifests, eq(t.manifests.id, t.processingBatches.manifestId)).where(b);
   out['Batches verified'] = pb.n; out['Material taken into processing (kg)'] = r2(n(pb.rec)); out['Material recovered (kg)'] = r2(n(pb.out)); out['Residue to disposal (kg)'] = r2(n(pb.res));
   out['Diversion rate (%)'] = n(pb.rec) ? r2(((n(pb.rec) - n(pb.res)) / n(pb.rec)) * 100) : 0; out['Emissions avoided (kg CO2e)'] = r2(n(pb.co2));
   return out;
@@ -91,7 +92,7 @@ async function informalSummary(u: SessionUser, from: Date, to: Date): Promise<Su
  */
 export async function saveEnvReport(a: { orgId: string; userId: string | null; kind: EnvReportKind; from: string; to: string; preparedBy?: { orgId: string; name: string } | null }) {
   const summary = await ENV_REPORTS[a.kind].build(a.orgId, a.from, a.to);
-  const title = `${ENV_REPORTS[a.kind].title}, ${a.from} to ${a.to}`;
+  const title = `${ENV_REPORTS[a.kind].title}, ${fmtDate(a.from)} to ${fmtDate(a.to)}`;
   const charts = await reportCharts(a.kind, a.orgId, a.from, a.to);
   // Both are part of what the fingerprint covers: the charts the PDF draws, and the consultancy whose name and logo it carries.
   const params: Record<string, unknown> = { from: a.from, to: a.to, ...(charts.length ? { charts } : {}), ...(a.preparedBy ? { preparedBy: a.preparedBy } : {}) };
@@ -117,7 +118,7 @@ export async function generateReport(user: SessionUser, raw: z.input<typeof repo
   if (!user.orgId && user.role !== 'platform_admin') throw new UserError('Reports belong to an organisation account.');
   const from = startOf(i.from), to = endOf(i.to);
   const summary = i.kind === 'chain' ? await chainSummary(user, from, to) : i.kind === 'finance' ? await financeSummary(user, from, to, i.from, i.to) : i.kind === 'impact' ? await impactSummary(user, from, to) : await informalSummary(user, from, to);
-  const title = `${REPORT_KINDS[i.kind].title}, ${i.from} to ${i.to}`;
+  const title = `${REPORT_KINDS[i.kind].title}, ${fmtDate(i.from)} to ${fmtDate(i.to)}`;
   const params = { from: i.from, to: i.to };
   const report = { kind: i.kind, title, params, summary };
   const orgId = user.orgId;

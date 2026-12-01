@@ -10,7 +10,7 @@ import { RatingRulesForm } from '@/components/rating-rules-form';
 import { ScoreTrend } from '@/components/charts';
 import { issueRatingCertificateAction, setRatingRulesAction } from '@/app/actions/admin';
 import { Badge } from '@/components/ui/badge';
-import { fmtDateTime } from '@/lib/utils';
+import { fmtDate, fmtDateTime } from '@/lib/utils';
 
 export const metadata = { title: 'Eco rating and ESG' };
 export const dynamic = 'force-dynamic';
@@ -111,7 +111,7 @@ export default async function RatingPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader back={viewAll ? { href: `/rating?days=${days}`, label: 'All organisations' } : undefined} title={`Eco rating and ESG`} description={`${card.org.name}. Worked out from the records this organisation keeps in EcoImpact, as of ${card.asOf}. Nothing is estimated and nothing is self-declared.`}
+      <PageHeader back={viewAll ? { href: `/rating?days=${days}`, label: 'All organisations' } : undefined} title={`Eco rating and ESG`} description={`${card.org.name}. Worked out from the records this organisation keeps in EcoImpact, as of ${fmtDate(card.asOf)}. Nothing is estimated and nothing is self-declared.`}
         actions={canIssue && (<>
           <FormDialog trigger="Issue eco rating certificate" title="Issue an eco rating certificate" description="The score is frozen with a fingerprint and a public check link, so a funder or regulator can confirm it." action={issueRatingCertificateAction} submit="Issue certificate" hidden={{ kind: 'eco', days: String(days) }} fields={[]} />
           <FormDialog trigger="Issue ESG certificate" title="Issue an ESG score certificate" description="The score is frozen with a fingerprint and a public check link, so a funder or regulator can confirm it." action={issueRatingCertificateAction} submit="Issue certificate" hidden={{ kind: 'esg', days: String(days) }} fields={[]} />
@@ -139,7 +139,7 @@ export default async function RatingPage({ searchParams }: { searchParams: Promi
           {trendRows.length > 0 && (
             <details className="mt-3 text-sm"><summary className="cursor-pointer text-muted">Show as a table</summary>
               <ScrollX label="Score history table"><table className="mt-2 w-full min-w-[26rem] text-left"><thead><tr className="border-b border-line text-muted"><th className="py-1.5 pr-4 font-medium">Date</th><th className="py-1.5 pr-4 font-medium">Eco rating</th><th className="py-1.5 pr-4 font-medium">ESG score</th><th className="py-1.5 pr-4 font-medium">Method</th><th className="py-1.5 font-medium">Source</th></tr></thead>
-                <tbody>{[...trendRows].reverse().map((r) => <tr key={r.date} className="border-b border-line/60"><td className="num py-1.5 pr-4">{r.date}</td><td className="num py-1.5 pr-4">{fmt(r.eco)}</td><td className="num py-1.5 pr-4">{fmt(r.esg)}</td><td className="num py-1.5 pr-4">v{r.version}</td><td className="py-1.5 text-muted">{r.rebuilt ? 'Rebuilt from records' : 'Taken on the day'}</td></tr>)}</tbody></table></ScrollX>
+                <tbody>{[...trendRows].reverse().map((r) => <tr key={r.date} className="border-b border-line/60"><td className="num py-1.5 pr-4">{fmtDate(r.date)}</td><td className="num py-1.5 pr-4">{fmt(r.eco)}</td><td className="num py-1.5 pr-4">{fmt(r.esg)}</td><td className="num py-1.5 pr-4">v{r.version}</td><td className="py-1.5 text-muted">{r.rebuilt ? 'Rebuilt from records' : 'Taken on the day'}</td></tr>)}</tbody></table></ScrollX>
             </details>)}
           {new Set(trendRows.map((r) => r.version)).size > 1 && <p className="mt-3 text-xs text-muted">The weights changed during this period, so earlier points were worked out under an older method. The table shows which.</p>}
         </Panel>

@@ -33,11 +33,12 @@ export async function manifestCounts(u: SessionUser) {
 }
 
 export async function verifiedRecovery(u: SessionUser) {
-  const scope = u.role === 'producer' ? undefined : chainScope(u, t.processingBatches.orgId);
+  // A batch belongs to the recycler that processed it, but the collector whose manifest it came from needs to see its outcome too.
+  const scope = u.role === 'producer' ? undefined : chainScope(u, t.processingBatches.orgId, t.manifests.orgId);
   const [r] = await db.select({
     out: sql<string>`coalesce(sum(${t.processingBatches.outputKg}),0)`, rec: sql<string>`coalesce(sum(${t.processingBatches.receivedKg}),0)`, res: sql<string>`coalesce(sum(${t.processingBatches.residueKg}),0)`,
     co2: sql<string>`coalesce(sum(${t.processingBatches.co2eAvoidedKg}),0)`, n: count(),
-  }).from(t.processingBatches).where(all(eq(t.processingBatches.status, 'verified'), scope));
+  }).from(t.processingBatches).leftJoin(t.manifests, eq(t.manifests.id, t.processingBatches.manifestId)).where(all(eq(t.processingBatches.status, 'verified'), scope));
   const rec = Number(r.rec);
   return { outputKg: Number(r.out), receivedKg: rec, diversion: rec ? (rec - Number(r.res)) / rec : 0, co2eKg: Number(r.co2), batches: r.n };
 }

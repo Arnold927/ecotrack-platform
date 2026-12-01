@@ -1,4 +1,5 @@
 import 'server-only';
+import { fmtDate } from '@/lib/utils';
 import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, t } from '@/db';
@@ -143,6 +144,16 @@ export async function clientDetail(user: SessionUser, id: string) {
   return { client: row.c, plan: row.plan, plans, invoices, collections, tickets, portal, byStream: [...byStream].map(([stream, kg]) => ({ stream, kg })) };
 }
 
+/** How many active clients on a monthly plan have no invoice yet for the period. Shown to finance so the monthly run is not forgotten. */
+export async function unbilledClients(orgId: string, period = currentPeriod()): Promise<{ period: string; n: number }> {
+  const rows = await db.select({ id: t.clients.id }).from(t.clients).innerJoin(t.servicePlans, eq(t.servicePlans.id, t.clients.planId))
+    .where(and(eq(t.clients.orgId, orgId), eq(t.clients.status, 'active'), eq(t.servicePlans.billing, 'per month')));
+  if (!rows.length) return { period, n: 0 };
+  const billed = await db.select({ clientId: t.invoices.clientId }).from(t.invoices).where(and(eq(t.invoices.orgId, orgId), eq(t.invoices.kind, 'client'), eq(t.invoices.notes, `Service period ${period}`), sql`${t.invoices.status} <> 'void'`));
+  const done = new Set(billed.map((b) => b.clientId));
+  return { period, n: rows.filter((r) => !done.has(r.id)).length };
+}
+
 /**
  * Monthly billing run. One invoice per active client with a monthly plan, once per period: running it again skips clients already billed.
  * Per-pickup plans are billed by the number of verified pickups recorded in the period.
@@ -172,7 +183,7 @@ export async function runBilling(user: SessionUser, period = currentPeriod()) {
       }
       const inv = await issueInvoice(tx, { orgId, kind: 'client', clientId: c.id, billToName: c.name, lines: [{ description: label, qty, unitPrice: unit }], taxRatePct: vatPct, dueInDays: 14, notes: note, userId: user.id });
       created.push({ number: inv.number, client: c.name, total: inv.total });
-      if (c.portalUserId) await notify({ userId: c.portalUserId, title: `Invoice ${inv.number}`, body: `KES ${inv.total.toLocaleString('en-KE')} due ${inv.dueDate}`, href: '/portal/invoices', kind: 'invoice' }, tx);
+      if (c.portalUserId) await notify({ userId: c.portalUserId, title: `Invoice ${inv.number}`, body: `KES ${inv.total.toLocaleString('en-KE')} due ${fmtDate(inv.dueDate)}`, href: '/portal/invoices', kind: 'invoice' }, tx);
     }
     await audit({ orgId, userId: user.id, action: 'billing.run', entity: 'billing', detail: { period, invoices: created.length, skipped, total: r2(created.reduce((a, x) => a + x.total, 0)) } }, tx);
     return { period, created, skipped };
@@ -196,7 +207,7 @@ export async function remindOverdue(user: SessionUser, opts: { recordOnly?: bool
     .where(and(eq(t.invoices.orgId, user.orgId), sql`${t.invoices.status} in ('sent','partially_paid')`, sql`${t.invoices.dueDate} < current_date`));
   const withPhone = rows.filter((r) => r.phone);
   const skipped = rows.length - withPhone.length;
-  const results = await sendSmsBatch({ orgId: user.orgId, messages: withPhone.map((r) => ({ to: r.phone!, body: `${user.orgName}: invoice ${r.inv.number} for KES ${Math.max(0, r.inv.total - r.inv.amountPaid).toLocaleString('en-KE', { maximumFractionDigits: 2 })} was due ${r.inv.dueDate}. Pay by M-Pesa from your client portal.` })) });
+  const results = await sendSmsBatch({ orgId: user.orgId, messages: withPhone.map((r) => ({ to: r.phone!, body: `${user.orgName}: invoice ${r.inv.number} for KES ${Math.max(0, r.inv.total - r.inv.amountPaid).toLocaleString('en-KE', { maximumFractionDigits: 2 })} was due ${fmtDate(r.inv.dueDate)}. See your client portal for how to pay.` })) });
   const sent = results.filter((r) => r.status === 'sent' || r.status === 'logged').length;
   const failed = results.length - sent;
   await audit({ orgId: user.orgId, userId: user.id, action: 'billing.reminders', entity: 'billing', detail: { sent, failed, skipped } });

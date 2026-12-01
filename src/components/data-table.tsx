@@ -192,7 +192,7 @@ function Grid({ columns, rows, sort, sortable, onSort, rowHref, dense, totals, b
                   const dead = !!link && link.endsWith('/');
                   return (
                     <td key={c.key} role="cell" data-label={c.header} className={cn(dense ? 'px-3 py-1.5' : 'px-3 py-2.5', 'align-top', STACK, c.align === 'right' && 'num text-right', c.format && NOWRAP.has(c.format) && 'sm:whitespace-nowrap', c.hideBelow && hide[c.hideBelow])}>
-                      <div className={cn('min-w-0 max-sm:text-right', ci === 0 && 'max-sm:text-left')}>
+                      <div className={cn('min-w-0 [overflow-wrap:anywhere] max-sm:text-right', ci === 0 && 'max-sm:text-left')}>
                         {link && !dead ? <Link href={link} className="font-medium text-primary underline-offset-2 hover:underline dark:text-ink">{content}</Link> : content}
                         {c.sub && r[c.sub] != null && <div className="text-xs text-muted">{pretty(String(r[c.sub]))}</div>}
                       </div>

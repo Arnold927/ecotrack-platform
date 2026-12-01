@@ -12,7 +12,7 @@ export async function GET() {
   if (!u) return Response.json({ pages: [] }, { status: 401, headers: { 'cache-control': 'no-store' } });
   const pages = navFor(u.role, u.orgType).flatMap((g) => g.items.map((i) => i.href)).filter(isFieldPath);
   pages.push('/help/field'); // the guide for working with no signal is most needed when there is none
-  if (can(u.role, 'fleet:read')) {
+  if (can(u.role, 'routes:read')) {
     try { for (const r of await myRoutes(u)) pages.push(`/routes/${r.id}`); } catch { /* the list is a convenience */ }
   }
   return Response.json({ pages: [...new Set(pages)].slice(0, 24) }, { headers: { 'cache-control': 'no-store' } });

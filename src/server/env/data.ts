@@ -1,4 +1,5 @@
 import 'server-only';
+import { fmtDate } from '@/lib/utils';
 import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, t, type Tx } from '@/db';
@@ -192,7 +193,7 @@ async function insertEntry(tx: Tx, p: { orgId: string; userId: string | null; so
   const [e] = await tx.insert(t.envEntries).values({ orgId, siteId, meterId: meter?.id ?? null, metric, periodStart: from, periodEnd: to, quantity, reading, costKes: i.costKes ?? null, source: p.source, quality: p.source === 'device' ? 'measured' : i.quality ?? 'measured', flag, note: i.note ?? null, enteredBy: p.userId }).returning();
   if (flag) {
     const def = METRICS[metric as MetricKey];
-    await notify({ orgId, title: `${def.label} looks ${flag === 'high' ? 'much higher' : 'much lower'} than usual${meter ? ` on ${meter.code}` : ''}`, body: `${quantity} ${def.unit} for ${from} to ${to}. Check the reading or the bill. If it is right, nothing more is needed.`, href: '/environment/data', kind: 'environment' }, tx);
+    await notify({ orgId, title: `${def.label} looks ${flag === 'high' ? 'much higher' : 'much lower'} than usual${meter ? ` on ${meter.code}` : ''}`, body: `${quantity} ${def.unit} for ${fmtDate(from)} to ${fmtDate(to)}. Check the reading or the bill. If it is right, nothing more is needed.`, href: '/environment/data', kind: 'environment' }, tx);
   }
   if (meter && meter.mode === 'register') await tx.update(t.envMeters).set({ lastReading: reading, lastReadingOn: to, lastSeenAt: p.source === 'device' ? new Date() : meter.lastSeenAt }).where(eq(t.envMeters.id, meter.id));
   else if (meter && p.source === 'device') await tx.update(t.envMeters).set({ lastSeenAt: new Date() }).where(eq(t.envMeters.id, meter.id));

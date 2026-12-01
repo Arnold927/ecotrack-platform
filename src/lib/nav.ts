@@ -68,7 +68,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'Fleet',
     items: [
-      { href: '/routes', label: 'Routes', icon: RouteIcon, perm: 'fleet:read', orgs: ['operator', 'municipality'] },
+      { href: '/routes', label: 'Routes', icon: RouteIcon, perm: 'routes:read', orgs: ['operator', 'municipality'] },
       { href: '/fleet', label: 'Vehicles', icon: Car, perm: 'fleet:read', orgs: ['operator', 'municipality'] },
       { href: '/fleet/live', label: 'Live map', icon: MapPinned, perm: 'fleet:read', orgs: ['operator', 'municipality'] },
       { href: '/fleet/reports', label: 'Vehicle activity', icon: Activity, perm: 'fleet:read', orgs: ['operator', 'municipality'] },

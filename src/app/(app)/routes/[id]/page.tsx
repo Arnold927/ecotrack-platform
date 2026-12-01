@@ -14,7 +14,7 @@ import { fmtDate, fmtDateTime, kgText } from '@/lib/utils';
 export const metadata = { title: 'Route' };
 
 export default async function RoutePage({ params }: { params: Promise<{ id: string }> }) {
-  const u = await requireCan('fleet:read');
+  const u = await requireCan('routes:read');
   const { id } = await params;
   const d = await routeDetail(u, id);
   if (!d) notFound();

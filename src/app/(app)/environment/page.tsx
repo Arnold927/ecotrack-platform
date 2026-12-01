@@ -15,7 +15,7 @@ import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { createSiteAction } from '@/app/actions/environment';
 import { co2Text } from '@/domain/footprint';
-import { fmtDec, fmtInt, fmtPct } from '@/lib/utils';
+import { fmtDate, fmtDec, fmtInt, fmtPct } from '@/lib/utils';
 
 export const metadata = { title: 'Environment' };
 
@@ -49,7 +49,7 @@ export default async function EnvironmentPage({ searchParams }: { searchParams: 
 
   const attention: Attention[] = [];
   for (const g of targets.filter((x) => x.progress.status === 'behind')) attention.push({ title: `Target behind: ${g.title}`, detail: `Now ${fmtDec(g.progress.current, 1)} ${g.unit}; the path to the goal says ${fmtDec(g.progress.expectedNow, 1)} by today.`, href: '/environment/targets', tone: 'warn' });
-  for (const g of targets.filter((x) => x.overdue)) attention.push({ title: `Target date passed: ${g.title}`, detail: `Due ${g.dueOn} and not yet met.`, href: '/environment/targets', tone: 'danger' });
+  for (const g of targets.filter((x) => x.overdue)) attention.push({ title: `Target date passed: ${g.title}`, detail: `Due ${fmtDate(g.dueOn)} and not yet met.`, href: '/environment/targets', tone: 'danger' });
   for (const m of ov.stale.slice(0, 4)) attention.push({ title: `No recent entry for ${m.name}`, detail: m.last ? `Last entry covers up to ${m.last}.` : 'Nothing entered yet.', href: '/environment/data', tone: 'warn' });
   // Permits and requirements, overdue actions and findings, due documents and drills, quiet meters and unconfirmed handovers come from one list, the same one the daily reminders use.
   for (const d of due) attention.push({ title: d.title, detail: d.detail, href: d.href, tone: d.tone });
@@ -87,7 +87,7 @@ export default async function EnvironmentPage({ searchParams }: { searchParams: 
       </>}
       <Section title="Targets" actions={<Button asChild variant="secondary" size="sm"><Link href="/environment/targets">All targets</Link></Button>}>
         {targets.length ? <ul className="divide-y divide-line rounded-md border border-line bg-surface">{targets.slice(0, 5).map((g) => (
-          <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"><span><span className="font-medium">{g.title}</span> <span className="text-muted">· {g.good === 'down' ? 'cut' : 'raise'} by {g.changePct}% by {g.dueOn}</span></span><StatusBadge status={g.progress.status} /></li>))}</ul>
+          <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"><span><span className="font-medium">{g.title}</span> <span className="text-muted">· {g.good === 'down' ? 'cut' : 'raise'} by {g.changePct}% by {fmtDate(g.dueOn)}</span></span><StatusBadge status={g.progress.status} /></li>))}</ul>
           : <Panel className="text-sm text-muted">No targets yet. A target says, for example, “use 10% less electricity than last year by 31 December”.</Panel>}
       </Section>
     </>

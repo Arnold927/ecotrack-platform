@@ -40,12 +40,12 @@ function Show({ reveal, title, onClose }: { reveal: Reveal | null; title: string
 }
 
 /** A dialog form whose action returns a token; the result is shown as a one-time link. */
-export function LinkFormDialog({ action, fields, trigger, title, description, submit, path, linkTitle }: { action: Action; fields: QField[]; trigger: string; title: string; description?: string; submit: string; path: string; linkTitle: string }) {
+export function LinkFormDialog({ action, fields, trigger, title, description, submit, path, linkTitle, showTrigger = true }: { action: Action; fields: QField[]; trigger: string; title: string; description?: string; submit: string; path: string; linkTitle: string; /** Keep mounted without the button, so a link just created still shows after the row it came from changes. */ showTrigger?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const [reveal, setReveal] = React.useState<Reveal | null>(null);
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>{trigger}</Button>
+      {showTrigger && <Button variant="secondary" onClick={() => setOpen(true)}>{trigger}</Button>}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent title={title} description={description}>
           <QuickForm action={action} fields={fields} submit={submit} onDone={(s) => { setOpen(false); setReveal(revealFrom(s, path)); }} />

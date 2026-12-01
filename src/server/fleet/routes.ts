@@ -147,11 +147,14 @@ export async function cancelRoute(user: SessionUser, routeId: string) {
 }
 
 export async function routesOverview(user: SessionUser) {
-  ensure(user, 'fleet:read');
+  ensure(user, 'routes:read');
+  // A driver sees their own routes and nothing of the rest of the fleet: not other drivers' routes, vehicles, bins or client requests.
+  const driverOnly = user.role === 'waste_collector';
   const rows = await db.select({ r: t.routes, reg: t.vehicles.reg, driver: t.users.name }).from(t.routes).leftJoin(t.vehicles, eq(t.vehicles.id, t.routes.vehicleId)).leftJoin(t.users, eq(t.users.id, t.routes.driverId))
-    .where(and(ownOrg(user, t.routes.orgId), gte(t.routes.plannedFor, new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)))).orderBy(desc(t.routes.plannedFor), desc(t.routes.createdAt));
+    .where(and(ownOrg(user, t.routes.orgId), driverOnly ? eq(t.routes.driverId, user.id) : undefined, gte(t.routes.plannedFor, new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)))).orderBy(desc(t.routes.plannedFor), desc(t.routes.createdAt));
   const ids = rows.map((x) => x.r.id);
   const counts = ids.length ? await db.select({ routeId: t.routeStops.routeId, total: sql<number>`count(*)::int`, done: sql<number>`count(*) filter (where ${t.routeStops.status} = 'done')::int` }).from(t.routeStops).where(inArray(t.routeStops.routeId, ids)).groupBy(t.routeStops.routeId) : [];
+  if (driverOnly) return { routes: rows.map((x) => ({ ...x, stops: counts.find((c) => c.routeId === x.r.id) ?? { total: 0, done: 0 } })), vehicles: [], drivers: [], clients: [], bins: [], requests: [] };
   const [vehicles, drivers, clients, bins, requests] = await Promise.all([
     db.select({ id: t.vehicles.id, reg: t.vehicles.reg, cap: t.vehicles.capacityKg, status: t.vehicles.status }).from(t.vehicles).where(ownOrg(user, t.vehicles.orgId)).orderBy(t.vehicles.reg),
     db.select({ id: t.users.id, name: t.users.name }).from(t.users).where(and(ownOrg(user, t.users.orgId), eq(t.users.role, 'waste_collector'), eq(t.users.status, 'active'))).orderBy(t.users.name),
@@ -163,9 +166,10 @@ export async function routesOverview(user: SessionUser) {
 }
 
 export async function routeDetail(user: SessionUser, id: string) {
-  ensure(user, 'fleet:read');
+  ensure(user, 'routes:read');
   const [row] = await db.select({ r: t.routes, vehicle: t.vehicles, driver: t.users.name }).from(t.routes).leftJoin(t.vehicles, eq(t.vehicles.id, t.routes.vehicleId)).leftJoin(t.users, eq(t.users.id, t.routes.driverId)).where(and(eq(t.routes.id, id), ownOrg(user, t.routes.orgId)));
   if (!row) return null;
+  if (user.role === 'waste_collector' && row.r.driverId !== user.id) return null;   // a driver only sees their own routes
   const stops = await db.select().from(t.routeStops).where(eq(t.routeStops.routeId, id)).orderBy(asc(t.routeStops.seq));
   const depot = (await depotFor(db, row.r.orgId)) ?? (stops[0] ? { lat: stops[0].lat, lon: stops[0].lon } : null);
   return { ...row, stops, depot, estTotalKg: stops.reduce((a, s) => a + s.estKg, 0), savedKm: row.r.baselineKm != null && row.r.distanceKm != null ? Math.max(0, Math.round((row.r.baselineKm - row.r.distanceKm) * 10) / 10) : 0, depotToFirstKm: depot && stops[0] ? haversineKm(depot, stops[0]) : 0 };

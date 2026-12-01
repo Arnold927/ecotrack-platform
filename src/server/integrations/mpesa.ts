@@ -23,6 +23,12 @@ export function assertPublicCallback(url = callbackUrl()) {
   if (u.protocol !== 'https:' || /^(localhost|127\.|10\.|192\.168\.|0\.0\.0\.0)/.test(u.hostname)) throw new UserError('Live M-Pesa needs the platform to be reachable on a public https address. Set APP_URL to it (for example https://app.yourcompany.co.ke) and restart.');
 }
 
+export const MPESA_OFF = 'M-Pesa prompts are not switched on yet. Pay to the paybill or till on the invoice, and the payment is recorded here once it has been received.';
+/** Whether a prompt can really be sent for this organisation. False in production until Safaricom credentials are saved, so the page can say so up front. */
+export async function mpesaReady(orgId: string | null): Promise<boolean> {
+  return process.env.NODE_ENV !== 'production' || (await resolveIntegration(orgId, 'mpesa')).mode === 'live';
+}
+
 /** Turns Safaricom's technical errors into something the person at the till can act on. */
 export function darajaError(raw: string | undefined, status?: number): string {
   const m = (raw ?? '').toLowerCase();
@@ -62,6 +68,8 @@ export async function startMpesaPayment(user: SessionUser, raw: z.input<typeof s
   const amount = Math.max(1, Math.ceil(owed));
   const cfg = await resolveIntegration(inv.orgId, 'mpesa');
 
+  // A simulated prompt can only be finished by the simulate buttons, which are off in production. Refuse it there, rather than leave a payment stuck on Pending.
+  if (cfg.mode !== 'live' && process.env.NODE_ENV === 'production') throw new UserError(MPESA_OFF);
   let checkoutId: string, mode: 'live' | 'simulated' = 'simulated', message = 'No Safaricom credentials are saved, so this payment is simulated. Use "Simulate approval" to finish it.';
   if (cfg.mode === 'live') {
     assertPublicCallback();
