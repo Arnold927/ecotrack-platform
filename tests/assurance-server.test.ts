@@ -9,8 +9,9 @@ import { createMeter, createSite, listEntries, recordEntry } from '@/server/env/
 import { importEntries, importTemplate } from '@/server/env/import';
 import { confirmHandover, createHandover, disputeHandover, listHandovers, receiverQueue, traceSummary } from '@/server/env/handovers';
 import { approveReport, publicAssurance, signoffsFor, verificationQueue, verifyReport } from '@/server/env/signoff';
-import { attentionItems, DIGEST_MAX_ITEMS, digestEmail, emailOrgAlerts, emailPreference, runEnvAlerts, setEmailPreference } from '@/server/env/alerts';
+import { attentionItems, DIGEST_MAX_ITEMS, digestEmail, digestSms, emailOrgAlerts, emailPreference, runEnvAlerts, setEmailPreference, setSmsSettings, SMS_MAX_CHARS, smsOrgAlerts, smsSettings, type Attention } from '@/server/env/alerts';
 import type { Email } from '@/server/integrations/email';
+import type { SmsResult } from '@/server/integrations/sms';
 import { createAction, createDocument, createObligation, createReadiness, createRisk, registers, renewObligation } from '@/server/env/register';
 import { getBranding, saveBranding } from '@/server/env/branding';
 import { attachEvidence, listEvidence } from '@/server/env/evidence';
@@ -363,7 +364,7 @@ describe('emailed reminders', () => {
   });
 
   it('keeps the email short for a long list and reads correctly for one item', () => {
-    const many = Array.from({ length: DIGEST_MAX_ITEMS + 5 }, (_, i) => ({ key: `k${i}`, tone: 'warn' as const, title: `Item ${i}`, detail: 'Detail', href: '/ems/legal' }));
+    const many = Array.from({ length: DIGEST_MAX_ITEMS + 5 }, (_, i) => ({ key: `k${i}`, tone: 'warn' as const, title: `Item ${i}`, detail: 'Detail', href: '/ems/legal', urgent: false }));
     const long = digestEmail({ org: 'Org', name: 'Joyce Wambui', items: many, baseUrl: 'https://app.example' });
     expect(long.subject).toBe(`Org: ${many.length} environmental items need attention`);
     expect(long.text).toContain('Hello Joyce,'); expect(long.text).toContain('And 5 more.');
@@ -371,5 +372,104 @@ describe('emailed reminders', () => {
     expect(long.text).not.toContain(`Item ${DIGEST_MAX_ITEMS + 1}\n`);
     const one = digestEmail({ org: 'Org', name: '', items: [many[0]], baseUrl: 'https://app.example' });
     expect(one.text).toContain('Hello there,'); expect(one.text).toContain('One environmental item needs attention at Org. You have not been emailed about it before.');
+  });
+});
+
+describe('texted urgent items', () => {
+  type Sent = { to: string; body: string };
+  const taken = (box: Sent[], status: SmsResult['status'] = 'sent') => async (m: Sent & { orgId: string }) => { box.push({ to: m.to, body: m.body }); return { id: 'x', to: m.to, status } as SmsResult };
+  const item = (title: string, urgent = true): Attention => ({ key: title, tone: urgent ? 'danger' : 'warn', title, detail: 'd', href: '/ems/legal', urgent });
+
+  it('marks expired, overdue and about-to-lapse items as urgent, and nothing else', async () => {
+    const { manager, orgId } = await freshClient('Urgency client');
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Expired licence', expiresOn: day(-2) });
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Lapses in five days', expiresOn: day(5) });
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Lapses in three weeks', expiresOn: day(21) });
+    const by = Object.fromEntries((await attentionItems(orgId)).map((i) => [i.title.replace(/ (has expired|expires on.*)$/, ''), i.urgent]));
+    expect(by['Expired licence']).toBe(true);
+    expect(by['Lapses in five days']).toBe(true);
+    expect(by['Lapses in three weeks']).toBe(false);
+  });
+
+  it('texts each urgent item once, to people with a number who have not opted out, and not again', async () => {
+    const { manager, orgId } = await freshClient('Text client');
+    await setSmsSettings(manager, { phone: '0759 123 456', on: true });
+    const hash = await hashPassword('x'.repeat(12));
+    await db.insert(t.users).values({ email: `sms-off-${orgId.slice(0, 8)}@ecotrack.test`, name: 'No texts', role: 'env_manager', orgId, passwordHash: hash, phone: '0711000111', envAlertSms: false });
+    await db.insert(t.users).values({ email: `sms-none-${orgId.slice(0, 8)}@ecotrack.test`, name: 'No number', role: 'env_manager', orgId, passwordHash: hash });
+    await db.insert(t.users).values({ email: `sms-col-${orgId.slice(0, 8)}@ecotrack.test`, name: 'Collector', role: 'waste_collector', orgId, passwordHash: hash, phone: '0711000222' });
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Effluent licence', expiresOn: day(-1) });
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Far-off licence', expiresOn: day(20) });
+    await runEnvAlerts();
+    const box: Sent[] = [];
+    expect(await smsOrgAlerts(orgId, undefined, undefined, taken(box))).toMatchObject({ items: 1, recipients: 1, delivered: 1, failed: 0 });
+    expect(box).toEqual([{ to: '254759123456', body: expect.stringContaining('Effluent licence has expired') }]);
+    expect(box[0].body).not.toContain('Far-off');
+    expect(box[0].body).toContain('/environment');
+    expect(box[0].body.length).toBeLessThanOrEqual(SMS_MAX_CHARS);
+    const again: Sent[] = [];
+    expect(await smsOrgAlerts(orgId, undefined, undefined, taken(again))).toMatchObject({ items: 0, delivered: 0 });
+    expect(again).toHaveLength(0);
+    // The email digest is a separate channel: it still has both items to send.
+    const mail: Email[] = [];
+    expect(await emailOrgAlerts(orgId, undefined, undefined, async (m) => { mail.push(m); return { id: 'x', status: 'sent' }; })).toMatchObject({ items: 2 });
+  });
+
+  it('tries again at the next run when every text fails, and marks nothing when there is nobody to text', async () => {
+    const { manager, orgId } = await freshClient('Retry text client');
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Stack licence', expiresOn: day(-5) });
+    await runEnvAlerts();
+    const none: Sent[] = [];
+    expect(await smsOrgAlerts(orgId, undefined, undefined, taken(none))).toMatchObject({ items: 1, recipients: 0, delivered: 0 });
+    expect(none).toHaveLength(0);
+    await setSmsSettings(manager, { phone: '0722333444', on: true });
+    const bad: Sent[] = [];
+    expect(await smsOrgAlerts(orgId, undefined, undefined, taken(bad, 'failed'))).toMatchObject({ items: 1, recipients: 1, delivered: 0, failed: 1 });
+    const good: Sent[] = [];
+    expect(await smsOrgAlerts(orgId, undefined, undefined, taken(good))).toMatchObject({ items: 1, delivered: 1 });
+    expect(good).toHaveLength(1);
+  });
+
+  it('records the text in the outbox when no SMS provider is connected', async () => {
+    const { manager, orgId } = await freshClient('Outbox text client');
+    await setSmsSettings(manager, { phone: '+254733555666', on: true });
+    await createObligation(manager, orgId, { kind: 'permit', title: 'Boiler certificate', expiresOn: day(-1) });
+    await runEnvAlerts();
+    expect(await smsOrgAlerts(orgId)).toMatchObject({ items: 1, delivered: 1 });
+    const rows = await db.select().from(t.messageOutbox).where(eq(t.messageOutbox.toAddress, '254733555666'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ channel: 'sms', status: 'logged' });
+    expect(rows[0].body).toContain('Boiler certificate has expired');
+  });
+
+  it('keeps each person in charge of their own number and switch', async () => {
+    const { manager, orgId } = await freshClient('Settings client');
+    expect(await smsSettings(manager.id)).toEqual({ phone: null, on: true });
+    await expect(setSmsSettings(manager, { phone: '12345', on: true })).rejects.toThrow(/Kenyan mobile/);
+    await setSmsSettings(manager, { phone: '0759 123 456', on: false });
+    expect(await smsSettings(manager.id)).toEqual({ phone: '254759123456', on: false });
+    await setSmsSettings(manager, { phone: '', on: false });
+    expect((await smsSettings(manager.id)).phone).toBeNull();
+    const log = await db.select().from(t.auditLog).where(eq(t.auditLog.userId, manager.id));
+    expect(log.map((l) => l.action)).toEqual(expect.arrayContaining(['user.phone_set', 'user.phone_removed', 'env.alert_sms_off']));
+    expect(JSON.stringify(log)).not.toContain('254759123456');
+    await expect(setSmsSettings(await as('funder@ecotrack.test'), { phone: '0759123456', on: true })).rejects.toThrow();
+    void orgId;
+  });
+
+  it('writes a short text, names what fits, and counts the rest', () => {
+    const one = digestSms({ org: 'Org', items: [item('Waste licence has expired')], baseUrl: 'https://app.example' });
+    expect(one).toBe('EcoImpact: 1 urgent item at Org: Waste licence has expired. https://app.example/environment');
+    const many = Array.from({ length: 12 }, (_, i) => item(`Corrective action is overdue: fix number ${i} on the loading bay`));
+    const long = digestSms({ org: 'Org', items: many, baseUrl: 'https://app.example' });
+    expect(long.length).toBeLessThanOrEqual(SMS_MAX_CHARS);
+    expect(long).toContain('12 urgent items');
+    expect(long).toMatch(/\+\d+ more\./);
+    expect(long.endsWith('https://app.example/environment')).toBe(true);
+    const cut = digestSms({ org: 'Org', items: [item('Corrective action is overdue: Add the discharge licence conditions to the legal register and assign an owner')], baseUrl: 'https://app.example' });
+    expect(cut).toContain('…'); expect(cut).not.toMatch(/ \w\.\s/);
+    const huge = digestSms({ org: 'Org', items: [item('x'.repeat(500))], baseUrl: 'https://app.example' });
+    expect(huge.length).toBeLessThanOrEqual(SMS_MAX_CHARS);
+    expect(huge).toContain('…');
   });
 });

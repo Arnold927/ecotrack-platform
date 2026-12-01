@@ -84,10 +84,11 @@ Habitat areas with condition (good, fair, poor) and optional coordinates; specie
 
 One list, `attentionItems`, feeds the dashboard and the daily job. It covers: permits and requirements that are expired or expire within 30 days, requirements overdue for review, documents overdue for review, training and drills past their next date, risks overdue for review, corrective actions and audit findings past their date, quiet meters, and handovers waiting more than 14 days for a receiver.
 
-`npm run env:alerts` (run it daily, see `docs/DEPLOYMENT.md`) does two things:
+`npm run env:alerts` (run it daily, see `docs/DEPLOYMENT.md`) does three things:
 
 1. **In the app.** Each item is sent once to the organisation as a notification. Each item has a key that includes the date it is about, so a renewed permit is announced again for its new expiry and a repeat run the same day sends nothing.
 2. **By email.** Items that have not yet been emailed go out in **one digest per person**, to each active person in the organisation who manages its environmental records (`env_manager` and `administrator`). The email lists what needs action now first, then what is coming up, each with its link, and never repeats an item already emailed. A consultancy or verifier is not written to, because the alerts are about the client's own records.
+3. **By text message, for urgent items only.** An item is urgent if it has **already expired or is overdue** (a permit, a corrective action, an audit finding), or if a **permit or legal requirement expires within 7 days**. Everything else (reviews due, training, quiet meters, unconfirmed handovers, permits more than a week away) stays in the app and the email. Each person who manages the records, has a **Kenyan mobile number** on their account and has not switched texts off gets **one text a day** naming the urgent items that have not been texted before, with a link. It is kept to about 300 characters; what does not fit is counted ("+3 more").
 
 Each person controls their own emails under **Your account → Email reminders** (on by default). Switching it off stops that person's emails only. The in-app list and everyone else's emails are unchanged, and the change is in the audit trail.
 
@@ -97,7 +98,17 @@ How sending behaves:
 - If nobody can be written to (everyone switched the emails off), nothing is marked, so a person who switches the emails on later still hears about what is still outstanding.
 - The first run after upgrading to migration 0011 emails the items that are **still outstanding** and were announced in the app before, once.
 - With no mail server connected, nothing leaves the platform: the digest is recorded in the message outbox as *logged* and the items count as emailed. Connect SMTP under **Administration → Integrations** first.
-- A long list is cut at 20 items with a count of the rest. There is no SMS channel for these reminders.
+- A long list is cut at 20 items with a count of the rest.
+
+Texts are set up by each person under **Your account → Text-message alerts**: their mobile number (stored as 2547…, the form the SMS provider needs; leave it empty to remove it) and a switch, on by default. There was no place to enter a phone number before migration 0012, so **nobody receives texts until they add their number**, apart from the seeded demo users. The audit trail records that a number was set, removed or switched, but not the number.
+
+How texting behaves:
+
+- An item is marked as texted only once at least one message is accepted, with the same rules as the email: if every send fails it is tried again at the next run, and with nobody to text nothing is marked.
+- The first run after upgrading to migration 0012 texts people who have a number about urgent items that are **still outstanding** and were announced before, once.
+- Texting uses the SMS provider under **Administration → Integrations** (Africa's Talking). Without one, nothing leaves the platform: the text is recorded in the message outbox as *logged* and the items count as texted. Each text costs SMS credit with the provider, once per person per day at most.
+- Only Kenyan mobile numbers are accepted. A number the provider refuses counts as a failed send, visible in the outbox.
+- A text is not a delivery guarantee: *sent* means the provider accepted it, and the phone may be off or out of coverage. The email and the in-app list are the record.
 
 ## Prepared, approved, verified
 

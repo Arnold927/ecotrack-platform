@@ -57,7 +57,7 @@ For a real deployment, set `DEMO_LOGINS=0` (or remove it) so the login page stop
 |---|---|
 | `npm run dev` / `build` / `start` | Develop, build, serve on port 9002 |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run env:alerts` | Sends each organisation its environmental alerts (expiring permits, overdue actions, quiet meters, unconfirmed handovers) once, in the app and as one email digest per person who manages its records. Run it daily |
+| `npm run env:alerts` | Sends each organisation its environmental alerts (expiring permits, overdue actions, quiet meters, unconfirmed handovers) once, in the app and as one email digest per person who manages its records, plus one text a day for urgent items to people with a mobile number. Run it daily |
 | `npm run reports:run-scheduled` | Makes the scheduled environmental reports that are due. Run it daily |
 | `npm test` | Vitest. Rebuilds and seeds a separate `ecotrack_test` database first |
 | `npm run db:migrate` / `db:seed` / `db:reset` | Apply migrations, load demo data, wipe and re-migrate |

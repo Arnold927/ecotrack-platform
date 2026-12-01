@@ -346,6 +346,8 @@ export const envAlertLog = pgTable('env_alert_log', {
   alertKey: text('alert_key').notNull(),
   /** When the item went out in an email digest. Empty until then, so a failed send is tried again the next day. */
   emailedAt: tstz('emailed_at'),
+  /** When an urgent item went out by SMS. Empty until then, so a failed or night-time send is tried at the next run. */
+  smsAt: tstz('sms_at'),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('env_alert_uq').on(t.orgId, t.alertKey)]);
 

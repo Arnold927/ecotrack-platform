@@ -47,6 +47,8 @@ export const users = pgTable('users', {
   recoveryCodes: jsonb('recovery_codes').$type<string[]>().notNull().default([]),
   /** Whether this person is emailed the daily digest of environmental reminders for their organisation. On unless they turn it off. */
   envAlertEmails: boolean('env_alert_emails').notNull().default(true),
+  /** Whether this person is sent an SMS for urgent environmental items (expired, overdue, or a permit about to lapse). Needs a phone number on the account. */
+  envAlertSms: boolean('env_alert_sms').notNull().default(true),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('user_email_uq').on(t.email), index('user_org_idx').on(t.orgId)]);
 

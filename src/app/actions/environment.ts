@@ -20,7 +20,7 @@ import { confirmHandover, confirmInput, createHandover, deleteHandover, disputeH
 import { approveInput, approveReport, verifyInput, verifyReport } from '@/server/env/signoff';
 import { actionInput, actionStatusInput, createAction, createDocument, createObligation, createReadiness, createRisk, deleteAction, deleteDocument, deleteReadiness, deleteRisk, documentInput, newDocumentVersion, newVersionInput, obligationInput, readinessInput, renewInput, renewObligation, retireObligation, reviewObligation, riskInput, riskStatusInput, setActionStatus, setRiskStatus } from '@/server/env/register';
 import { saveBranding } from '@/server/env/branding';
-import { setEmailPreference } from '@/server/env/alerts';
+import { setEmailPreference, setSmsSettings } from '@/server/env/alerts';
 import { homeFor } from '@/lib/nav';
 
 const me = (u: SessionUser | null) => u!;
@@ -136,6 +136,18 @@ export const setAlertEmailsAction = formAction({
     await setEmailPreference(me(u), on);
     revalidatePath('/account');
     return { message: on ? 'Reminder emails are on.' : 'Reminder emails are off. The list on your environment page is unchanged.' };
+  },
+});
+
+export const setAlertSmsAction = formAction({
+  perm: 'env:write', schema: z.object({ phone: z.string().max(30).optional(), on: z.string().optional() }),
+  async run(i, u) {
+    const on = i.on === 'true';
+    const phone = (i.phone ?? '').trim();
+    await setSmsSettings(me(u), { phone, on });
+    revalidatePath('/account');
+    if (!phone) return { message: 'Your number is removed. You will not be texted.' };
+    return { message: on ? 'Saved. Urgent items will be texted to this number.' : 'Number saved. Text alerts are off.' };
   },
 });
 
